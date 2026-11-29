@@ -2,7 +2,7 @@ import {
   bagOutline, barChartOutline, briefcaseOutline, calculatorOutline, callOutline, cashOutline, constructOutline,
   cubeOutline, documentTextOutline, idCardOutline, listOutline, locationOutline, megaphoneOutline, peopleOutline,
   receiptOutline, scaleOutline, colorPaletteOutline, brushOutline, imagesOutline, sparklesOutline, layersOutline, albumsOutline,
-  trendingUpOutline, chatbubblesOutline, createOutline, bulbOutline, cogOutline, folderOpenOutline, logoWhatsapp, mailOutline, headsetOutline, cardOutline, desktopOutline,
+  trendingUpOutline, imageOutline, chatbubblesOutline, createOutline, bulbOutline, cogOutline, folderOpenOutline, logoWhatsapp, mailOutline, headsetOutline, cardOutline, desktopOutline,
 } from 'ionicons/icons';
 import { istek } from './client';
 import type { Oturum } from './types';
@@ -79,11 +79,12 @@ export const MODULLER: ModulTanim[] = [
     ],
   },
   {
-    id: 'teklifhub', ad: 'Tasarım', acik: '2D / 3D tasarım, vektör çizim, neon, sunum ve teklif', ikon: colorPaletteOutline, hedef: ['#btnteklifhub'], lisans: ['teklif'],
+    id: 'teklifhub', ad: 'Tasarım', acik: '2D / 3D tasarım, vektör, fotoğraf, neon, sunum ve teklif', ikon: colorPaletteOutline, hedef: ['#btnteklifhub'], lisans: ['teklif'],
     alt: [
       { ad: '2D Tasarım', acik: 'Cam giydirme, roll-up, araç kaplama; her kayıt karta revizyon', ikon: brushOutline, hedef: hub('teklifhub', 0) },
       { ad: '3D Tasarım', acik: 'Harf ve zemin, malzeme ve ışık, gerçekçi render', ikon: cubeOutline, hedef: hub('teklifhub', 1) },
       { ad: 'Vektör Çizim', acik: 'Kalem, şekil, yazı; iki parmakla yakınlaştır', ikon: createOutline, hedef: ['cagir:HYTasarim.ac:{"mod":"vektor"}'] },
+      { ad: 'Fotoğraf Düzenleyici', acik: 'Kırp, yazı ve şekil ekle, baskıya hazır PDF/TIFF', ikon: imageOutline, hedef: ['cagir:HYTasarim.ac:{"mod":"foto"}'] },
       { ad: 'Neon Tek/Çift Sıra', acik: 'Harf dış hattını tek çizgiye, tek çizgiyi kanala çevir', ikon: bulbOutline, hedef: ['cagir:HYNeon.ac:{}'] },
       { ad: 'Görsel Sunum Hazırla', acik: 'Hazır şablonlarla 3D görselli sunum', ikon: imagesOutline, hedef: hub('teklifhub', 2), yakinda: true },
       { ad: 'Görsel Teklif Oluştur', acik: 'Gündüz ve gece görselli teklif', ikon: sparklesOutline, hedef: hub('teklifhub', 3), yakinda: true },
