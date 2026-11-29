@@ -19,6 +19,17 @@ export function sutunlar(): Sutun[] {
     .map((x) => ({ id: x.id, ad: x.ad || x.etiket || x.id, renk: x.renk || '#8a94a6', arsiv: !!x.arsiv || x.id === 'arsiv' }));
 }
 
+/** Sütunun ait olduğu pano (web crm.js hyPanoBul ile aynı kural): sütunda "pano" yazıyorsa o, yoksa adından. */
+export function sutunPanosu(id: string): string {
+  const x = (aktifOturum()?.isAkisi?.sutunlar as any[] | undefined)?.find((y) => y.id === id);
+  if (x?.pano) return x.pano;
+  const ad = ((x?.etiket || x?.ad || id || '') + '').toLocaleLowerCase('tr');
+  if (/tasar[ıi]m/.test(ad)) return 'tasarim';
+  if (/fatura|muhasebe|tahsil|kay[ıi]t|kapan/.test(ad)) return 'muhasebe';
+  if (/[üu]retim|imalat|bask[ıi]|kesim|boya|montaj|teslim|at[öo]lye/.test(ad)) return 'uretim';
+  return 'satis';
+}
+
 export type SurecAdimi = { key: string; etiket: string; hedefSutun?: string | null; aksiyon?: string; sira?: number };
 
 /** Kartın üstündeki süreç adımları (iş akışı). Yalnız işaretlenebilen (aksiyonsuz / peşinat / teslim) adımlar. */

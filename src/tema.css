@@ -244,3 +244,13 @@ body.hy-serit-var ion-footer { margin-bottom: 0; }
 .hy-liste-kart.parla, .hy-pano-kart.parla { animation: hyYanSon .65s ease-in-out 4; }
 .hy-yeni-rozet { border: 0; background: #16a34a; color: #fff; font-size: 11px; font-weight: 700; border-radius: 999px; padding: 2px 8px; margin-left: auto; margin-right: 6px; }
 mark { background: rgba(250,204,21,.45); color: inherit; border-radius: 2px; }
+
+/* 0.8.4: CRM özet tablosu, eklenti lisans işaretleri, Fiyat hazır rozeti */
+.hy-tablo { width: calc(100% - 28px); margin: 4px 14px 12px; border-collapse: collapse; font-size: 13px; }
+.hy-tablo th { text-align: left; font-size: 11px; color: var(--hy-soluk); font-weight: 700; padding: 4px 6px; }
+.hy-tablo td { padding: 6px; border-top: 1px solid rgba(127,127,127,.12); }
+.hy-tablo td:not(:first-child), .hy-tablo th:not(:first-child) { text-align: right; }
+.hy-eklenti.lisansli .ok, .hy-eklenti.lisansli .dis { color: #16a34a; }
+.hy-eklenti.kilitli { opacity: .7; }
+.hy-eklenti.kilitli .ok, .hy-eklenti.kilitli .dis { color: var(--hy-soluk); }
+.hy-fiyat-hazir { display: inline-flex; align-items: center; gap: 3px; padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 700; background: #fef3c7; color: #92400e; white-space: nowrap; }

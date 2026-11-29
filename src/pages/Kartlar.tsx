@@ -4,7 +4,7 @@ import { callOutline, albumsOutline, addOutline, listOutline, swapHorizontalOutl
 import KartAra from './KartAra';
 import { aktifOturum } from '../api/client';
 import KartFormu from './KartFormu';
-import { kartGuncelle, kartlariGetir, yenilikler } from '../api/hy';
+import { fiyatRozetleri, kartGuncelle, kartlariGetir, yenilikler, type FiyatRozet } from '../api/hy';
 import { sutun, sutunlar } from '../api/sutun';
 import type { Kart } from '../api/types';
 
@@ -14,6 +14,7 @@ export default function Kartlar() {
   const [araAcik, setAraAcik] = useState(false);
   const [yeniler, setYeniler] = useState<Record<string, string[]>>({});
   const [parla, setParla] = useState<number | null>(null);
+  const [fiyatHazir, setFiyatHazir] = useState<Record<number, FiyatRozet>>({});
   const telGor = aktifOturum()?.kartGorusYetkileri?.iletisimGorebilir !== false;
   const [filtre, setFiltre] = useState('hepsi');
   const router = useIonRouter();
@@ -45,6 +46,7 @@ export default function Kartlar() {
 
   const yukle = useCallback(async () => {
     yenilikler().then(setYeniler).catch(() => {});
+    fiyatRozetleri().then(setFiyatHazir).catch(() => {});
     try { setKartlar(await kartlariGetir()); setHata(''); } catch (e: any) { setHata(e.message); }
   }, []);
   useEffect(() => { yukle(); }, [yukle]);
@@ -119,6 +121,7 @@ export default function Kartlar() {
                         <button aria-label="Taşı" onClick={(e) => { e.stopPropagation(); tasi(k); }}><IonIcon icon={swapHorizontalOutline} /></button>
                       </div>
                       <b>{k.musteri || 'İsimsiz müşteri'}</b>
+                      {fiyatHazir[k.id] && <span className="hy-fiyat-hazir">💰 Fiyat hazır</span>}
                       <p>{k.tanim}</p>
                       <AraDugme k={k} />
                     </div>
@@ -136,7 +139,10 @@ export default function Kartlar() {
               <div className={'hy-liste-kart ion-activatable' + (yeniMi(k.id) ? ' yeni' : '') + (parla === k.id ? ' parla' : '')}>
                 <div className="hy-satir" style={{ justifyContent: 'space-between' }}>
                   <span className="hy-kartno">#{k.id}</span>
-                  <span className="hy-etiket" style={{ background: s.renk + '22', color: s.renk }}>{s.ad}</span>
+                  <span className="hy-satir" style={{ gap: 6 }}>
+                    {fiyatHazir[k.id] && <span className="hy-fiyat-hazir" title={'Fiyat hesaplandı' + (fiyatHazir[k.id].kim ? ' · ' + fiyatHazir[k.id].kim : '')}>💰 Fiyat hazır</span>}
+                    <span className="hy-etiket" style={{ background: s.renk + '22', color: s.renk }}>{s.ad}</span>
+                  </span>
                 </div>
                 <div className="hy-satir" style={{ justifyContent: 'space-between', gap: 8 }}>
                   <h3 style={{ flex: 1, minWidth: 0 }}>{k.musteri || 'İsimsiz müşteri'}</h3>

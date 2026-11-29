@@ -8,7 +8,7 @@ import { aktifOturum } from '../api/client';
 import { SUNUCU } from '../api/client';
 import { yeniSurum } from '../surum';
 import { usePanel } from '../panelKanca';
-import { anaOzet, kalinParcala, MODULLER, modulAcik, modulOzet, once, type AnaOzet, type ModulOzet } from '../api/ozet';
+import { anaOzet, kalinParcala, menuModulleri, modulOzet, once, type AnaOzet, type ModulOzet } from '../api/ozet';
 
 function selam() {
   const s = new Date().getHours();
@@ -22,7 +22,7 @@ export default function Ozet() {
   const panel = usePanel();
   const [ana, setAna] = useState<AnaOzet | null>(null);
   const [modler, setModler] = useState<Record<string, ModulOzet | 'hata'>>({});
-  const gorunen = MODULLER.filter((m) => modulAcik(m, o));
+  const gorunen = menuModulleri(o);
 
   async function yukle() {
     anaOzet().then(setAna).catch(() => setAna({}));

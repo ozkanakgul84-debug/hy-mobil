@@ -1,3 +1,4 @@
+import { useLocation } from 'react-router-dom';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   IonBackButton, IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonInput, IonItem, IonLabel, IonList, IonModal, IonPage, IonRefresher, IonRefresherContent,
@@ -13,7 +14,10 @@ export default function Panolar() {
   const [ben, setBen] = useState<PanoBen | null>(null);
   const [isler, setIsler] = useState<IsKarti[] | null>(null);
   const [hata, setHata] = useState('');
+  const sorgu = useLocation().search;
   const [secili, setSecili] = useState(() => { try { return localStorage.getItem('hy_pano_secili') || ''; } catch { return ''; } });
+  /* Menüden doğrudan bir panoya gelinir: /panolar?pano=muhasebe (Muhasebe İş Panosu), ?pano=fiyat (Fiyatlandırma İş Panosu). */
+  useEffect(() => { const q = new URLSearchParams(sorgu).get('pano'); if (q) { setSecili(q); setBolumId(''); } }, [sorgu]);
   const [bolumId, setBolumId] = useState('');
   const [acik, setAcik] = useState<IsKarti | null>(null);
   const [menu] = useIonActionSheet();

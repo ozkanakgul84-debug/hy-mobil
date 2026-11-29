@@ -29,6 +29,7 @@ import FaturaDetay from './pages/muhasebe/FaturaDetay';
 import { pushBaslat } from './push';
 import TabletMenu from './TabletMenu';
 import Panolar from './pages/Panolar';
+import CrmOzet from './pages/CrmOzet';
 import KucukSerit from './KucukSerit';
 import { kucukKartlar } from './kucukKart';
 
@@ -93,6 +94,7 @@ export default function App() {
               <Route path="/ozet" element={<Ozet />} />
               <Route path="/takvim" element={<Takvim />} />
               <Route path="/panolar" element={<Panolar />} />
+              <Route path="/crm-ozet" element={<CrmOzet />} />
               <Route path="/islem-kaydi" element={<IslemKaydi />} />
               <Route path="/modul/:mod" element={<ModulOzet />} />
               <Route path="/moduller" element={<Moduller />} />

@@ -148,7 +148,7 @@ export function boyutYaz(b: number) {
 }
 
 /* ── Tasarım (hy-tasarim/v1): karta bağlı 2D/3D tasarım projeleri ── */
-export interface TasarimProje { id: number; ad: string; rev: number; kart_id?: number; tarih?: string; onizleme?: string }
+export interface TasarimProje { id: number; ad: string; rev: number; kart_id?: number; tarih?: string; onizleme?: string; tur?: string }
 export async function kartTasarimlari(kartId: number): Promise<TasarimProje[]> {
   const l = await istek<TasarimProje[]>('hy-tasarim/v1/projeler', { sorgu: { kart_id: kartId, son: 50 } });
   return (Array.isArray(l) ? l : []).filter((p) => !p.kart_id || +p.kart_id === kartId);

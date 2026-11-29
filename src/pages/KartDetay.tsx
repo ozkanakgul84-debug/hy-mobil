@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { IonBackButton, IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonModal, IonPage, IonTitle, IonToolbar, IonSpinner, IonTextarea, IonRefresher, IonRefresherContent, useIonToast, useIonActionSheet, useIonAlert, useIonRouter } from '@ionic/react';
-import { callOutline, logoWhatsapp, cameraOutline, navigateOutline, sendOutline, createOutline, chevronDownOutline, checkmarkCircle, ellipseOutline, mailOutline, chatbubblesOutline, folderOpenOutline, ellipsisVertical, openOutline, archiveOutline, flashOutline, linkOutline, locationOutline, micOutline, receiptOutline, calculatorOutline, documentTextOutline, cubeOutline, pricetagOutline, chevronForwardOutline, closeOutline, checkmarkDoneOutline, paperPlaneOutline as onayIkon, brushOutline, constructOutline, removeOutline } from 'ionicons/icons';
+import { callOutline, logoWhatsapp, cameraOutline, navigateOutline, sendOutline, createOutline, chevronDownOutline, checkmarkCircle, ellipseOutline, mailOutline, chatbubblesOutline, folderOpenOutline, ellipsisVertical, openOutline, archiveOutline, flashOutline, linkOutline, locationOutline, micOutline, receiptOutline, calculatorOutline, documentTextOutline, cubeOutline, pricetagOutline, chevronForwardOutline, closeOutline, checkmarkDoneOutline, paperPlaneOutline as onayIkon, brushOutline, constructOutline, removeOutline, bulbOutline, documentAttachOutline } from 'ionicons/icons';
 import { asagiIndir, kucukKaldir } from '../kucukKart';
-import { adresMetni, fotoYukle, kartGetir, kartGuncelle, logCoz, logEkle, surecIsaretle, yenilikGoruldu } from '../api/hy';
+import { adresMetni, fotoYukle, kartGetir, kartGuncelle, logCoz, logEkle, surecIsaretle, yenilikGoruldu, fiyatRozetleri, type FiyatRozet } from '../api/hy';
 import { aktifOturum } from '../api/client';
 import { islemAdimlari, sutun, sutunlar, surecAdimlari, type SurecAdimi } from '../api/sutun';
 import { adresEkle, ARSIV_SEBEPLERI, hizliIs, kartiArsivle, neredenGetir, neredenKaydet, siparisGetir, siparisLinkGonder, type Siparis } from '../api/kart';
@@ -46,10 +46,12 @@ export default function KartDetay() {
   const [pencere, setPencere] = useState<'' | 'surec' | 'islem'>('');
   const [sekme, setSekme] = useState<'' | 'siparis' | 'log'>('');
   const [sdAcik, setSdAcik] = useState(false);
+  const [fiyatHazir, setFiyatHazir] = useState<FiyatRozet | null>(null);
 
   const yukle = useCallback(async () => {
     try { setKart(await kartGetir(Number(id))); } catch (e: any) { setHata(e.message); }
   }, [id]);
+  useEffect(() => { fiyatRozetleri().then((m) => setFiyatHazir(m[Number(id)] || null)).catch(() => {}); }, [id]); // web hy-fiyat-pano: kart başlığında "💰 Fiyat hazır"
   useEffect(() => { kucukKaldir(Number(id)); yenilikGoruldu(Number(id)).catch(() => {}); }, [id]); // açılan kart alt şeritten çıkar; yeni mesaj uyarısı düşer (web ile aynı)
   useEffect(() => {
     yukle();
@@ -327,6 +329,7 @@ export default function KartDetay() {
               <div className="hy-cipler">
                 {siparis?.siparis && <button className="hy-cip turuncu" onClick={siparisMenu}><IonIcon icon={linkOutline} />{siparis.siparis.no}</button>}
                 {siparis?.siparis && <button className={'hy-cip' + (siparis.siparis.hizli ? ' secili' : '')} onClick={hizliDegistir}><IonIcon icon={flashOutline} />Hızlı iş{siparis.siparis.hizli ? ' ✓' : ''}</button>}
+                {fiyatHazir && <span className="hy-cip hy-fiyat-hazir" title="Fiyatlandırma tamamlandı, teklif hazırlanabilir">💰 Fiyat hazır{fiyatHazir.kim ? ' · ' + fiyatHazir.kim : ''}</span>}
                 {nereden && <button className="hy-cip" onClick={neredenSec}><IonIcon icon={pricetagOutline} />{nereden.nereden ? 'Nereden: ' + nereden.nereden : 'Nereden geldi? ✎'}</button>}
               </div>
             </div>
@@ -390,6 +393,9 @@ export default function KartDetay() {
                   ))}
                   <button onClick={() => { setPencere(''); panelde('metin:Teslim ekranı'); }}><IonIcon icon={cubeOutline} />Teslim ekranı</button>
                   <button onClick={() => { setPencere(''); panelde('metin:Etiket bas'); }}><IonIcon icon={pricetagOutline} />Etiket bas</button>
+                  {modulVar('teklif') && <button onClick={() => { setPencere(''); panel.ac([`cagir:HYTasarim.ac:${JSON.stringify({ mod: 'vektor', kart: kart.id })}`]); }}><IonIcon icon={createOutline} />Vektör çiz</button>}
+                  {modulVar('teklif') && <button onClick={() => { setPencere(''); panel.ac([`cagir:HYNeon.ac:${JSON.stringify({ kart: kart.id })}`]); }}><IonIcon icon={bulbOutline} />Neon'da aç</button>}
+                  <button onClick={() => { setPencere(''); panelde('cagir:hyEvrak.ac'); }}><IonIcon icon={documentAttachOutline} />Şirket evrakları</button>
                 </div>
                 <button className="hy-alt-genis kirmizi" onClick={() => { setPencere(''); arsivle(); }}><IonIcon icon={archiveOutline} />Arşivle</button>
                 <button className="hy-alt-genis" onClick={() => setPencere('')}>Kapat</button>

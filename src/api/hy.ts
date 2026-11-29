@@ -150,3 +150,26 @@ export const yenilikGoruldu = (kartId: number) => istek<any>(`hy-erp/v1/crm/yeni
 export interface KartAraSonuc { id: number; musteri: string; telefon?: string; durum: string; tanim?: string; alan?: string; parca?: string }
 /** Sunucuda arar: kart no, müşteri, telefon, e-posta, iş detayı ve log; arşiv dahil. Yetki ve iletişim gizleme sunucuda. */
 export const crmKartAra = (q: string) => istek<{ sonuclar: KartAraSonuc[]; iletisim?: boolean }>('hy-erp/v1/crm/kart-ara', { sorgu: { q } });
+
+/* ── CRM departman özetleri (web 28.11 hy-crm-departman; yetkiye göre süzülür, telefon numarası dönmez) ── */
+export interface SatisOzet {
+  yonetici?: boolean; fiyatGorebilir?: boolean;
+  sutunlar?: { id: string; ad: string; sayi: number }[]; acik?: number;
+  ay?: { acilan: number; onaylanan: number; kaybedilen: number }; gecenAy?: { acilan: number; onaylanan: number; kaybedilen: number };
+  kaynak?: { ad: string; sayi: number }[]; satisci?: { ad: string; acilan: number; onaylanan: number }[];
+  teklif?: { kart: number; toplam: number }; takilan?: { id: number; musteri: string; sutun: string; gun: number }[]; takilanSayi?: number;
+}
+export interface IletisimOzet {
+  mesajGorebilir?: boolean; eposta?: boolean;
+  sayac?: { wa: { bugun: number; hafta: number }; ep: { bugun: number; hafta: number } };
+  yeni?: number; bekleyen?: number; enUzun?: { id: number; musteri: string; dk: number } | null;
+  kartlar?: { id: number; musteri: string; sutun: string; kanal: 'wa' | 'ep'; yon: 'gelen' | 'giden'; zaman: string; dk: number; durum: string; okunmamis?: string[]; metin?: string }[];
+  kartsiz?: { id: number; kimden: string; konu: string; zaman: string; okundu?: boolean }[]; kartsizSayi?: number;
+}
+export const satisOzeti = (sutunIdleri: string[]) => istek<SatisOzet>('hy-erp/v1/crm-dep/satis-ozet', { sorgu: { sutunlar: sutunIdleri.join(',') } });
+export const iletisimOzeti = () => istek<IletisimOzet>('hy-erp/v1/crm-dep/iletisim');
+
+/* ── Fiyatlandırma İş Panosu (web 29.11 hy-fiyat-pano): fiyatı hesaplanan kartlarda "💰 Fiyat hazır" ── */
+export interface FiyatRozet { kart_id: number; zaman?: string; kim?: string }
+export const fiyatRozetleri = () => istek<{ rozetler?: FiyatRozet[] }>('hy-erp/v1/fiyat-pano/rozetler')
+  .then((r) => { const m: Record<number, FiyatRozet> = {}; (r.rozetler || []).forEach((x) => { m[+x.kart_id] = x; }); return m; });

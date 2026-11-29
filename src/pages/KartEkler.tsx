@@ -186,13 +186,16 @@ export function TasarimBolumu({ kartId }: { kartId: number }) {
     <section className="hy-mo-panel">
       <h3 style={{ justifyContent: 'space-between' }}>
         <span>✏️ Tasarımlar</span>
-        <IonButton size="small" disabled={panel.aciliyor} onClick={() => panel.ac([`cagir:HYTasarim.ac:${JSON.stringify({ kart: kartId })}`])}><IonIcon slot="start" icon={addOutline} />Tasarım aç</IonButton>
+        <span style={{ display: 'flex', gap: 4 }}>
+          <IonButton size="small" fill="outline" disabled={panel.aciliyor} onClick={() => panel.ac([`cagir:HYTasarim.ac:${JSON.stringify({ mod: 'vektor', kart: kartId })}`])}>Vektör</IonButton>
+          <IonButton size="small" disabled={panel.aciliyor} onClick={() => panel.ac([`cagir:HYTasarim.ac:${JSON.stringify({ kart: kartId })}`])}><IonIcon slot="start" icon={addOutline} />Tasarım aç</IonButton>
+        </span>
       </h3>
       {!liste.length && <div className="hy-mo-bos">Bu karta bağlı tasarım yok.</div>}
       {liste.map((p) => (
-        <button key={p.id} className="hy-mo-satir" onClick={() => panel.ac([`cagir:HYTasarim.ac:${JSON.stringify({ proje: String(p.id) })}`])}>
+        <button key={p.id} className="hy-mo-satir" onClick={() => panel.ac([`cagir:HYTasarim.ac:${JSON.stringify(p.tur === 'vektor' ? { mod: 'vektor', kart: kartId, proje: String(p.id) } : { proje: String(p.id) })}`])}>
           {p.onizleme ? <img src={p.onizleme} alt="" style={{ width: 44, height: 44, objectFit: 'cover', borderRadius: 8 }} /> : <span className="av" style={{ background: '#7c3aed' }}>✏️</span>}
-          <span className="m"><b>{p.ad}</b><small>Rev {p.rev}{p.tarih ? ' · ' + p.tarih : ''}</small></span>
+          <span className="m"><b>{p.ad}</b><small>{p.tur === 'vektor' ? 'Vektör · ' : ''}Rev {p.rev}{p.tarih ? ' · ' + p.tarih : ''}</small></span>
         </button>
       ))}
     </section>
