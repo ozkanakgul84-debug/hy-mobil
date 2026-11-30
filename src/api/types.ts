@@ -85,7 +85,8 @@ export interface WaMesaj {
   tarih: string;
   durum?: string;
   gonderen?: string;
-  medya?: { url?: string; ad?: string } | null;
+  medya?: { url?: string; ad?: string; boyut?: number; mime?: string } | null;
+  yanit?: { id: number | string; yon: 'gelen' | 'giden'; ozet?: string } | null;
 }
 
 export interface WaYazisma {

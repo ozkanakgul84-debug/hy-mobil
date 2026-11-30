@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { IonBackButton, IonButton, IonButtons, IonContent, IonFooter, IonHeader, IonIcon, IonPage, IonSelect, IonSelectOption, IonSpinner, IonTextarea, IonTitle, IonToolbar, useIonActionSheet, useIonToast } from '@ionic/react';
-import { attachOutline, businessOutline, cameraOutline, cardOutline, documentOutline, locationOutline, sendOutline, videocamOutline } from 'ionicons/icons';
-import { cariMetni, ibanMetni, kartGetir, konumMetni, waAtacBilgi, waEkNumara, waGetir, waGonder } from '../api/hy';
+import { IonBackButton, IonButton, IonButtons, IonContent, IonFooter, IonHeader, IonIcon, IonPage, IonSelect, IonSelectOption, IonSpinner, IonTextarea, IonTitle, IonToolbar, useIonActionSheet, useIonAlert, useIonToast } from '@ionic/react';
+import { attachOutline, businessOutline, cameraOutline, cardOutline, closeOutline, documentOutline, folderOpenOutline, imagesOutline, locationOutline, sendOutline, videocamOutline } from 'ionicons/icons';
+import { cariMetni, ibanMetni, kartGetir, konumMetni, WA_TEKRAR_METIN, waAtacBilgi, waEkNumara, waGetir, waGonder, waSil } from '../api/hy';
+import { dosyaBlob } from '../api/kart';
+import { KartDosyaSecici } from './DosyaOnizle';
 import { aktifOturum } from '../api/client';
 import type { Kart, WaMesaj } from '../api/types';
 import { fotoCek } from '../foto';
@@ -13,6 +15,17 @@ function saat(t: string) {
   const bugun = new Date().toDateString() === d.toDateString();
   return (bugun ? '' : d.toLocaleDateString('tr-TR', { day: '2-digit', month: '2-digit' }) + ' ') + d.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
 }
+
+const SISTEM_AD: Record<string, string> = {
+  user_changed_number: 'müşteri numarasını değiştirdi', customer_changed_number: 'müşteri numarasını değiştirdi',
+  customer_identity_changed: 'müşterinin güvenlik kodu değişti (telefon/WhatsApp yeniden kuruldu)',
+};
+const DESTEKSIZ_AD: Record<string, string> = {
+  edit: 'düzenlenmiş mesaj', poll: 'anket', event: 'etkinlik', view_once: 'tek seferlik görüntülenen medya', ephemeral: 'süreli mesaj',
+  album: 'albüm', unknown: 'bilinmeyen tür', revoke: 'silinen mesaj', pin: 'sabitleme',
+};
+const EN_COK_EK = 5;
+type Ek = { blob: Blob; ad: string; onizleme?: string };
 
 function base64Blob(b64: string, tip: string) {
   const ikili = atob(b64);
@@ -42,6 +55,13 @@ export default function WaYazisma() {
   const telGor = (aktifOturum()?.kartGorusYetkileri as any)?.iletisimGorebilir !== false;
   const [toast] = useIonToast();
   const [menu] = useIonActionSheet();
+  const [uyari] = useIonAlert();
+  const [yanit, setYanit] = useState<WaMesaj | null>(null);
+  const [ekListe, setEkListe] = useState<Ek[]>([]);
+  const [karttan, setKarttan] = useState(false);
+  const [medyaHata, setMedyaHata] = useState<Record<string, number>>({}); // mesaj id → hata (0 = yeniden deneniyor)
+  const galeriGirdi = useRef<HTMLInputElement>(null);
+  const basili = useRef<number | null>(null);
 
   const yukle = useCallback(async (tam = false) => {
     try {
@@ -70,17 +90,94 @@ export default function WaYazisma() {
   const sayi = mesajlar?.length || 0;
   useEffect(() => { setTimeout(() => icerik.current?.scrollToBottom(200), 50); }, [sayi]);
 
+  /** Tek dosya hemen gider (fotoğraf çek, video); ek listesi varsa her ek ayrı mesaj olarak sırayla gider, yazı ilk ekle birlikte.
+   *  Biri hata verirse gidenler listeden düşer, kalanlar durur: çift gönderim olmaz (web hy-musteri-iletisim ile aynı). */
   const gonder = async (dosya?: { blob: Blob; ad: string }) => {
     const m = metin.trim();
-    if (!m && !dosya) return;
+    const sira: Ek[] = dosya ? [dosya] : ekListe;
+    if (!m && !sira.length) return;
     setGonderiliyor(true);
     try {
-      await waGonder(kartId, m, dosya, kime);
-      setMetin('');
+      if (!sira.length) await waGonder(kartId, m, undefined, kime, yanit?.id);
+      for (let i = 0; i < sira.length; i++) {
+        await waGonder(kartId, i === 0 ? m : '', sira[i], kime, i === 0 ? yanit?.id : undefined);
+        if (i === 0) { setMetin(''); setYanit(null); }
+        if (!dosya) setEkListe((l) => l.filter((x) => x !== sira[i]));
+      }
+      setMetin(''); setYanit(null);
       await yukle();
     } catch (e: any) {
       toast({ message: 'Gönderilemedi: ' + e.message, duration: 3500, color: 'danger' });
+      yukle();
     } finally { setGonderiliyor(false); }
+  };
+  const ekEkle = (yeni: Ek[]) => {
+    const bos = EN_COK_EK - ekListe.length;
+    if (bos <= 0) { toast({ message: `En çok ${EN_COK_EK} ek eklenebilir.`, duration: 2500, color: 'warning' }); return; }
+    if (yeni.length > bos) toast({ message: `En çok ${EN_COK_EK} ek: ilk ${bos} tanesi eklendi.`, duration: 2500, color: 'warning' });
+    setEkListe((l) => [...l, ...yeni.slice(0, bos).map((e) => ({ ...e, onizleme: e.blob.type.startsWith('image/') ? URL.createObjectURL(e.blob) : undefined }))]);
+  };
+  const tekrarIste = (m: WaMesaj) => {
+    setYanit(m); setMetin(WA_TEKRAR_METIN);
+    if (!pencereAcik) toast({ message: '24 saat penceresi kapalı: serbest mesaj gitmez, panelden şablonla başlatın.', duration: 3500, color: 'warning' });
+  };
+  const sil = (m: WaMesaj) => uyari({
+    header: 'Bu mesaj HY kaydından silinsin mi?',
+    message: 'Müşterinin telefonundaki WhatsApp mesajı silinmez (WhatsApp buna izin vermiyor). Dosyalar kartın arşivinde kalır.',
+    buttons: [{ text: 'Vazgeç', role: 'cancel' }, { text: 'Sil', role: 'destructive', handler: () => {
+      waSil(kartId, [m.id]).then((r) => { const s = (r.silinen || []).map(String); setMesajlar((l) => l && l.filter((x) => !s.includes(String(x.id)))); toast({ message: '🗑 Silindi (yalnız HY kaydı)', duration: 2000 }); })
+        .catch((e) => toast({ message: 'Silinemedi: ' + e.message, duration: 3000, color: 'danger' }));
+    } }],
+  });
+  /** Uzun bas: Cevapla, Kopyala, Tekrar göndermesini iste (gelen), Sil. */
+  const mesajMenu = (m: WaMesaj) => menu({
+    header: m.metin ? m.metin.slice(0, 80) : (m.medya?.ad || 'Mesaj'),
+    buttons: [
+      { text: '↩️ Cevapla', handler: () => { setYanit(m); } },
+      ...(m.metin ? [{ text: '📋 Kopyala', handler: () => { navigator.clipboard?.writeText(m.metin).then(() => toast({ message: 'Kopyalandı', duration: 1200 })).catch(() => {}); } }] : []),
+      ...(m.yon === 'gelen' ? [{ text: '📩 Tekrar göndermesini iste', handler: () => { tekrarIste(m); } }] : []),
+      { text: '🗑️ Sil (yalnız HY kaydı)', role: 'destructive', handler: () => { sil(m); } },
+      { text: 'Vazgeç', role: 'cancel' },
+    ],
+  });
+  const basla = (m: WaMesaj) => { basili.current = window.setTimeout(() => { basili.current = null; mesajMenu(m); }, 550); };
+  const birak = () => { if (basili.current) { clearTimeout(basili.current); basili.current = null; } };
+
+  const TekrarIste = ({ m }: { m: WaMesaj }) => (m.yon === 'gelen' ? <button className="hy-wa-tekrar" onClick={() => tekrarIste(m)}>📩 Tekrar göndermesini iste</button> : null);
+  /** Balon içeriği: web crm-wa.js icerikHtml ile aynı kurallar (sistem bildirimi dosya değildir; gelmeyen dosya için tekrar dene / iste). */
+  const balonIcerik = (m: WaMesaj) => {
+    const ex = m.ekstra || {}; const md = m.medya || {}; const k = String(m.id);
+    const medyali = ['image', 'sticker', 'video', 'audio', 'document'].includes(m.tip);
+    if (medyali && !md.url) return <div className="hy-wa-not">{ex.hata ? '⚠️ Dosya alınamadı: ' + ex.hata : 'Dosya yok'}<TekrarIste m={m} /></div>;
+    if (medyali && medyaHata[k]) return (
+      <div className="hy-wa-not">⚠️ Dosya açılamadı. WhatsApp 30 günden eski dosyaları siler; kartın Dosyalar › Gelen klasöründe olabilir.
+        <span className="hy-wa-dugmeler">
+          <button className="hy-wa-tekrar" onClick={() => setMedyaHata((x) => ({ ...x, [k]: 0 }))}>🔄 Tekrar dene</button>
+          <TekrarIste m={m} />
+        </span>
+      </div>
+    );
+    const hataOldu = () => setMedyaHata((x) => ({ ...x, [k]: 1 }));
+    const src = md.url ? md.url + (medyaHata[k] === 0 ? (md.url.includes('?') ? '&' : '?') + 't=' + Date.now() : '') : '';
+    if (medyali && (m.tip === 'image' || m.tip === 'sticker' || /\.(jpe?g|png|webp|gif)(\?|$)/i.test(md.ad || md.url || '')))
+      return <a href={md.url} target="_blank" rel="noreferrer"><img src={src} alt="" loading="lazy" onError={hataOldu} /></a>;
+    if (m.tip === 'video' && md.url) return <video className="hy-wa-video" controls preload="metadata" playsInline src={src} onError={hataOldu} />;
+    if (m.tip === 'audio' && md.url) return <><audio controls preload="metadata" src={src} onError={hataOldu} style={{ width: 230, maxWidth: '100%' }} />{ex.transkript && <div className="hy-wa-not">📝 {ex.transkript}</div>}</>;
+    if (medyali) return <a className="hy-wa-dosya" href={md.url} target="_blank" rel="noreferrer"><IonIcon icon={documentOutline} /> {md.ad || m.tip}</a>;
+    if (m.tip === 'system') {
+      const sy = ex.sistem;
+      return <div className="hy-wa-not">ℹ️ WhatsApp sistem bildirimi{sy?.tur ? ': ' + (SISTEM_AD[sy.tur] || sy.tur) : ''}{sy?.yeni_numara ? ' — yeni numara ' + sy.yeni_numara : ''}{!sy ? ' (dosya ya da mesaj değil)' : ''}<TekrarIste m={m} /></div>;
+    }
+    if (m.tip === 'location' && ex.konum) {
+      const q = ex.konum.lat + ',' + ex.konum.lng;
+      return <a className="hy-wa-dosya" href={'https://www.google.com/maps?q=' + encodeURIComponent(q)} target="_blank" rel="noreferrer">📍 {ex.konum.ad || ex.konum.adres || 'Konum'} ↗</a>;
+    }
+    if (m.tip === 'contacts') return <div className="hy-wa-not">👤 {(ex.kisiler || []).map((c: any) => c.ad).join(', ') || 'Kişi kartı'}</div>;
+    if (m.tip === 'desteksiz' || (!['text', 'button', 'interactive', 'location', 'contacts'].includes(m.tip) && !m.metin)) {
+      const ds = ex.desteksiz; const ek = [ds?.tur ? 'tür: ' + (DESTEKSIZ_AD[ds.tur] || ds.tur) : '', ds?.kod ? 'kod ' + ds.kod : ''].filter(Boolean);
+      return <div className="hy-wa-not">{m.tip === 'desteksiz' ? 'WhatsApp bu mesaj türünü iletmiyor' : m.tip === 'reaction' ? 'Tepki' : 'Desteklenmeyen tür: ' + m.tip}{ek.length ? ' (' + ek.join(', ') + ')' : ''} — telefondan bakın.{ds?.aciklama && <small><br />{ds.aciklama}</small>}<TekrarIste m={m} /></div>;
+    }
+    return null;
   };
 
   /* 📎 menüsü: web panelindeki hy-wa-atac ile aynı seçenekler. Cari/IBAN/konum metni kutuya yazılır, kontrol edip gönderirsiniz. */
@@ -96,8 +193,10 @@ export default function WaYazisma() {
     header: 'Gönder',
     buttons: [
       { text: 'Fotoğraf çek', icon: cameraOutline, handler: () => { fotoGonder(); } },
+      { text: 'Galeriden (en çok 5)', icon: imagesOutline, handler: () => { galeriGirdi.current?.click(); } },
+      { text: 'Kart klasöründen', icon: folderOpenOutline, handler: () => { setKarttan(true); } },
       { text: 'Video yolla (en çok 16 MB)', icon: videocamOutline, handler: () => { videoGirdi.current?.click(); } },
-      { text: 'Dosya yolla', icon: documentOutline, handler: () => { dosyaGirdi.current?.click(); } },
+      { text: 'Dosya (çoklu seçim)', icon: documentOutline, handler: () => { dosyaGirdi.current?.click(); } },
       { text: 'Cari bilgilerimiz', icon: businessOutline, handler: () => { metneYaz('cari'); } },
       { text: 'IBAN yolla', icon: cardOutline, handler: () => { metneYaz('iban'); } },
       { text: 'Konum gönder', icon: locationOutline, handler: () => { metneYaz('konum'); } },
@@ -126,10 +225,10 @@ export default function WaYazisma() {
         {mesajlar && mesajlar.length === 0 && <div className="hy-bos">Bu kartta henüz WhatsApp mesajı yok.</div>}
         <div className="hy-wa-liste">
           {(mesajlar || []).map((m) => (
-            <div key={m.id} className={'hy-wa-balon ' + (m.yon === 'giden' ? 'giden' : 'gelen')}>
-              {m.medya?.url && (/\.(jpe?g|png|webp|gif)(\?|$)/i.test(m.medya.ad || m.medya.url) || m.tip === 'image' || m.tip === 'sticker'
-                ? <a href={m.medya.url} target="_blank" rel="noreferrer"><img src={m.medya.url} alt="" loading="lazy" /></a>
-                : <a className="hy-wa-dosya" href={m.medya.url} target="_blank" rel="noreferrer"><IonIcon icon={documentOutline} /> {m.medya.ad || m.tip}</a>)}
+            <div key={m.id} className={'hy-wa-balon ' + (m.yon === 'giden' ? 'giden' : 'gelen')}
+              onContextMenu={(e) => { e.preventDefault(); mesajMenu(m); }} onTouchStart={() => basla(m)} onTouchEnd={birak} onTouchMove={birak}>
+              {m.yanit && <div className={'hy-wa-alinti' + (m.yanit.yon === 'giden' ? ' giden' : '')}><b>{m.yanit.yon === 'giden' ? 'Siz' : kart?.musteri || 'Müşteri'}</b>{m.yanit.ozet}</div>}
+              {balonIcerik(m)}
               {m.ekstra?.tel && <div className="hy-wa-ek">📱 {[m.ekstra.tel_ad, telGor ? m.ekstra.tel : ''].filter(Boolean).join(' · ') || 'Ek numara'}</div>}
               {m.metin && <div className="hy-wa-metin">{m.metin}</div>}
               <div className="hy-wa-alt">
@@ -159,11 +258,28 @@ export default function WaYazisma() {
         {!pencereAcik && sonGelen && (
           <div className="hy-wa-uyari">Müşterinin son mesajından 24 saat geçti. WhatsApp serbest mesaja izin vermiyor; müşteri yazınca yeniden açılır.</div>
         )}
+        {yanit && (
+          <div className="hy-wa-yanit">
+            <div className={'hy-wa-alinti' + (yanit.yon === 'giden' ? ' giden' : '')}><b>↩ {yanit.yon === 'giden' ? 'Siz' : kart?.musteri || 'Müşteri'}</b>{(yanit.metin || yanit.medya?.ad || yanit.tip).slice(0, 160)}</div>
+            <button aria-label="Cevaplamayı bırak" onClick={() => setYanit(null)}><IonIcon icon={closeOutline} /></button>
+          </div>
+        )}
+        {!!ekListe.length && (
+          <div className="hy-wa-ekler">
+            {ekListe.map((e, i) => (
+              <div key={i} className="hy-wa-ekk">
+                {e.onizleme ? <img src={e.onizleme} alt="" /> : <span><IonIcon icon={documentOutline} />{e.ad.split('.').pop()}</span>}
+                <button aria-label="Eki çıkar" onClick={() => setEkListe((l) => l.filter((_, j) => j !== i))}><IonIcon icon={closeOutline} /></button>
+              </div>
+            ))}
+            <small>{ekListe.length}/{EN_COK_EK} · her ek ayrı mesaj gider, yazı ilk ekle</small>
+          </div>
+        )}
         <IonToolbar>
           <div className="hy-satir" style={{ padding: '4px 6px', alignItems: 'flex-end' }}>
             <IonButton fill="clear" onClick={ekle} disabled={gonderiliyor} aria-label="Ek"><IonIcon icon={attachOutline} /></IonButton>
             <IonTextarea autoGrow rows={1} placeholder="Mesaj yazın" value={metin} onIonInput={(e) => setMetin(String(e.detail.value || ''))} style={{ flex: 1, maxHeight: 140 }} aria-label="Mesaj" />
-            <IonButton onClick={() => gonder()} disabled={gonderiliyor || !metin.trim()} aria-label="Gönder">
+            <IonButton onClick={() => gonder()} disabled={gonderiliyor || (!metin.trim() && !ekListe.length)} aria-label="Gönder">
               {gonderiliyor ? <IonSpinner name="dots" /> : <IonIcon icon={sendOutline} />}
             </IonButton>
           </div>
@@ -174,9 +290,18 @@ export default function WaYazisma() {
           if (f.size > 16 * 1024 * 1024) { toast({ message: 'Video 16 MB’tan büyük; WhatsApp kabul etmiyor.', duration: 3500, color: 'warning' }); return; }
           gonder({ blob: f, ad: f.name });
         }} />
-        <input ref={dosyaGirdi} type="file" hidden onChange={(e) => {
-          const f = e.target.files?.[0]; e.target.value = '';
-          if (f) gonder({ blob: f, ad: f.name });
+        <input ref={dosyaGirdi} type="file" multiple hidden onChange={(e) => {
+          const l = Array.from(e.target.files || []); e.target.value = '';
+          if (l.length) ekEkle(l.map((f) => ({ blob: f, ad: f.name })));
+        }} />
+        <input ref={galeriGirdi} type="file" accept="image/*" multiple hidden onChange={(e) => {
+          const l = Array.from(e.target.files || []); e.target.value = '';
+          if (l.length) ekEkle(l.map((f) => ({ blob: f, ad: f.name })));
+        }} />
+        <KartDosyaSecici acik={karttan} kartId={kartId} onKapat={() => setKarttan(false)} onSec={async (sec) => {
+          setKarttan(false);
+          try { const y: Ek[] = []; for (const d of sec) y.push({ blob: await dosyaBlob(d), ad: d.ad }); ekEkle(y); }
+          catch (e: any) { toast({ message: 'Dosya alınamadı: ' + e.message, duration: 3000, color: 'danger' }); }
         }} />
       </IonFooter>
     </IonPage>

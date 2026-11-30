@@ -5,8 +5,9 @@ import {
   IonSegment, IonSegmentButton, IonSelect, IonSelectOption, IonSpinner, IonTextarea, IonTitle, IonToolbar, useIonActionSheet, useIonAlert, useIonRouter, useIonToast,
 } from '@ionic/react';
 import { openOutline, swapHorizontalOutline } from 'ionicons/icons';
-import { bolumBul, DIS_DURUM, disIslem, gorur, isIslem, panoBul, panoIsler, panoYapi, yonetir, type IsKarti, type PanoBen, type PanoYapi } from '../api/pano';
+import { TP_SEBEP_KISA, bolumBul, DIS_DURUM, disIslem, gorur, isIslem, panoBul, panoIsler, panoYapi, yonetir, type IsKarti, type PanoBen, type PanoYapi } from '../api/pano';
 import { usePanel } from '../panelKanca';
+import TasarimIs from './TasarimIs';
 
 /** Departman Panoları (web hy-panolar): her departmanın kanbanı, CRM kartına bağlı iş kartları, dış adım onayı. */
 export default function Panolar() {
@@ -20,6 +21,7 @@ export default function Panolar() {
   useEffect(() => { const q = new URLSearchParams(sorgu).get('pano'); if (q) { setSecili(q); setBolumId(''); } }, [sorgu]);
   const [bolumId, setBolumId] = useState('');
   const [acik, setAcik] = useState<IsKarti | null>(null);
+  const [tpAcik, setTpAcik] = useState<IsKarti | null>(null); // Tasarım panosu: sade pencere (web hy-tasarim-pano)
   const [menu] = useIonActionSheet();
   const [toast] = useIonToast();
   const router = useIonRouter();
@@ -97,13 +99,22 @@ export default function Panolar() {
                   {ks.map((is) => {
                     const dis = (is.dis || []).filter((d) => d.durum !== 'geldi');
                     return (
-                      <div key={is.id} className="hy-pano-kart" onClick={() => setAcik(is)}>
+                      <div key={is.id} className="hy-pano-kart" onClick={() => (is.pano === 'tasarim' ? setTpAcik(is) : setAcik(is))}>
                         <div className="hy-satir" style={{ justifyContent: 'space-between' }}>
                           <span className="hy-kartno">{is.kod || '#' + is.id} · TR-{is.kart_id}</span>
                           <button aria-label="Taşı" onClick={(e) => { e.stopPropagation(); tasiMenu(is); }}><IonIcon icon={swapHorizontalOutline} /></button>
                         </div>
                         <b>{is.baslik}</b>
                         <p>{is.musteri}</p>
+                        {is.pano === 'tasarim' && (() => {
+                          const m = is.meta && !Array.isArray(is.meta) ? is.meta : {};
+                          const c: string[] = [];
+                          if (is.sutun === 'bekliyor' && m.bekleme) c.push('⏳ ' + (TP_SEBEP_KISA[m.bekleme.sebep] || 'Bilgi') + ' bekleniyor');
+                          if (m.onay_rev && /onay/i.test(is.sutun)) c.push('📐 R' + m.onay_rev + ' onayda');
+                          if (m.revize_rev && !/onay|bitti/i.test(is.sutun)) c.push('✏️ R' + m.revize_rev + ' değişiklik istendi');
+                          if (m.tasarimci) c.push('👤 ' + m.tasarimci);
+                          return c.length ? <div className="hy-cipler" style={{ marginTop: 4 }}>{c.map((x) => <span key={x} className="hy-cip">{x}</span>)}</div> : null;
+                        })()}
                         {!!dis.length && <div className="hy-cipler" style={{ marginTop: 4 }}>{dis.map((d) => <span key={d.id} className={'hy-cip' + (d.durum === 'istendi' ? ' turuncu' : '')}>🚚 {d.adim}: {DIS_DURUM[d.durum] || d.durum}</span>)}</div>}
                       </div>
                     );
@@ -115,6 +126,8 @@ export default function Panolar() {
           </div>
         )}
         <p className="hy-soluk" style={{ fontSize: 12, padding: '0 16px 24px' }}>İş kartları müşteri kartından verilir (kart › İş emirleri). Karta dokunun: ayrıntı, not, dışarı ver ve onay. ⇄ ile sütun değiştirin.</p>
+        <TasarimIs isId={tpAcik?.id || null} onKapat={() => setTpAcik(null)} onDegisti={() => yukle()}
+          onKartAc={(id) => { setTpAcik(null); router.push(`/kartlar/${id}`); }} onAyrinti={() => { const x = tpAcik; setTpAcik(null); setAcik(x); }} />
         <IsDetay is={acik} yapi={yapi} ben={ben} onKapat={() => setAcik(null)} onDegisti={() => { yukle(); }} onKartAc={(id) => { setAcik(null); router.push(`/kartlar/${id}`); }} onTasi={(is, s) => tasi(is, s)} />
       </IonContent>
     </IonPage>

@@ -37,13 +37,18 @@ export async function waGetir(id: number, degisim = ''): Promise<WaYazisma> {
   return istek<WaYazisma>(`hy-erp/v1/crm/kartlar/${id}/whatsapp`, { sorgu: degisim ? { degisim } : {} });
 }
 
-export async function waGonder(id: number, mesaj: string, dosya?: { blob: Blob; ad: string }, kime = '') {
+export async function waGonder(id: number, mesaj: string, dosya?: { blob: Blob; ad: string }, kime = '', yanitId?: number | string) {
   const fd = new FormData();
   if (mesaj) fd.append('mesaj', mesaj);
   if (kime) fd.append('kime', kime);
+  if (yanitId) fd.append('yanit_id', String(yanitId));
   if (dosya) fd.append('dosya', dosya.blob, dosya.ad);
   return istek(`hy-erp/v1/crm/kartlar/${id}/whatsapp`, { govde: fd });
 }
+
+/** Yalnız HY kaydını siler: WhatsApp API müşterinin telefonundaki mesajı silmeye izin vermiyor (web ile aynı). */
+export const waSil = (id: number, ids: (number | string)[]) => istek<{ silinen?: (number | string)[] }>(`hy-erp/v1/crm/kartlar/${id}/whatsapp/sil`, { govde: { ids } });
+export const WA_TEKRAR_METIN = 'Merhaba, gönderdiğiniz dosya bize ulaşmadı / açılamadı. Rica etsek tekrar gönderebilir misiniz? Mümkünse 📎 > Belge olarak gönderirseniz daha sağlıklı ulaşır.';
 
 /** WhatsApp 📎 menüsü: firma (cari) bilgileri, banka hesapları, konum. Web paneliyle aynı uç. */
 export interface WaAtacBilgi { firma: { unvan?: string; vergi_no?: string; vergi_dairesi?: string; adres?: string; telefon?: string; email?: string; web?: string; konum?: string }; hesaplar: { ad?: string; banka?: string; iban?: string; doviz?: string; sahip?: string }[] }

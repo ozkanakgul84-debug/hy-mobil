@@ -22,3 +22,20 @@ export const panoBul = (y: PanoYapi | null, id: string) => y?.panolar.find((p) =
 export const bolumBul = (p: Pano | undefined, id: string) => p?.bolumler?.find((b) => b.id === id) || p?.bolumler?.[0];
 export const gorur = (ben: PanoBen | null, p: Pano, b?: PanoBolum) => !!ben && (ben.yonetici || (b ? ben.gorur.includes(`${p.id}/${b.id}`) : ben.gorur.some((g) => g.startsWith(p.id + '/'))));
 export const yonetir = (ben: PanoBen | null, p: Pano, b?: PanoBolum) => !!ben && (ben.yonetici || (b ? ben.yonetir.includes(`${p.id}/${b.id}`) : ben.yonetir.some((g) => g.startsWith(p.id + '/'))));
+
+/* ── Tasarım İş Panosu (web 29.11 hy-tasarim-pano 1.3): sade kart penceresi, iş sırası, acil onay ── */
+export interface TpSira { mesaj: string; siradaki?: number }
+export interface TpOnay { durum: 'bekliyor' | 'onaylandi' | 'reddedildi' | string; isteyen?: string; neden?: string; zaman?: string; onaylayan?: string }
+export interface TpIs {
+  is: { id: number; kart_id: number; kod?: string; sutun: string; sutun_ad: string; sutun_tur?: string; rol?: 'calis' | 'onay' | 'bitis' | 'bekle' | string; baslik: string; aciklama?: string;
+    bekleme?: { sebep: string; not?: string; kim?: string; zaman?: string } | null; tasarimci?: string; satisci?: string };
+  notlar?: { zaman: string; kim: string; not: string }[];
+  kart?: { id: number; musteri?: string; tanim?: string; karti_acan?: string };
+  sebepler: Record<string, string>;
+  yonetir?: boolean; yonetici?: boolean; ben?: string; yetkili?: boolean; sira?: TpSira | null; onay?: TpOnay | null;
+}
+export const tpIs = (id: number) => istek<TpIs>(`hy-erp/v1/tasarim-pano/is/${id}`);
+export const tpIslem = (id: number, islem: string, govde: Record<string, any> = {}) => istek<TpIs>(`hy-erp/v1/tasarim-pano/is/${id}`, { govde: { ...govde, islem } });
+export const akisKart = (kartId: number) => istek<{ urunler?: { ad: string; kod?: string; olcu?: string; adet?: number; not?: string }[] }>(`hy-erp/v1/akis/kart/${kartId}`);
+export const onayKart = (kartId: number) => istek<{ onaylar?: { rev: number; durum: string; durum_ad: string; link: string; kapak?: string; cevap_not?: string; cevap_tarih?: string; gonderim?: string; olusturma?: string }[] }>(`hy-onay/v1/kart/${kartId}`);
+export const TP_SEBEP_KISA: Record<string, string> = { musteri: 'Müşteriden bilgi', logo: 'Logo / vektör', olcu: 'Ölçü / keşif', satis: 'Satıştan bilgi', diger: 'Bilgi' };

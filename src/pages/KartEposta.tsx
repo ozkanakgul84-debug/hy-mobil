@@ -168,11 +168,11 @@ function EpostaYaz({ kartId, taslak, onKapat, onGitti }: { kartId: number; tasla
             try {
               const yeni: File[] = [];
               for (const d of sec) yeni.push(new File([await dosyaBlob(d)], d.ad, { type: d.mime || undefined }));
-              setEkler((x) => [...x, ...yeni]);
+              setEkler((x) => { const y = [...x, ...yeni]; if (y.length > 5) toast({ message: 'En çok 5 ek gönderilebilir.', duration: 2500, color: 'warning' }); return y.slice(0, 5); });
             } catch (e: any) { toast({ message: 'Dosya eklenemedi: ' + e.message, duration: 3000, color: 'danger' }); }
             finally { setKarttanYukleniyor(false); }
           }} />
-          <input ref={dosyaGirdi} type="file" multiple hidden onChange={(e) => { setEkler([...ekler, ...Array.from(e.target.files || [])]); e.target.value = ''; }} />
+          <input ref={dosyaGirdi} type="file" multiple hidden onChange={(e) => { const y = [...ekler, ...Array.from(e.target.files || [])]; if (y.length > 5) toast({ message: 'En çok 5 ek gönderilebilir (tek dosya 15 MB, toplam 20 MB).', duration: 3000, color: 'warning' }); setEkler(y.slice(0, 5)); e.target.value = ''; }} />
         </div>
       </IonContent>
     </IonModal>

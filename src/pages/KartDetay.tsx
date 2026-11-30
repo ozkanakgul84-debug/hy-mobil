@@ -160,7 +160,7 @@ export default function KartDetay() {
       case 'klasorAc': router.push(`/kartlar/${kart.id}/dosyalar`); break;
       case 'fiyatHesapla': router.push(`/fiyat?kart=${kart.id}`); break;
       case 'teklifHazirla': panelde('metin:Teklif Hazırla'); break;
-      case 'tasarimYap': panel.ac([`cagir:HYTasarim.ac:${JSON.stringify({ kart: kart.id })}`]); break;
+      case 'tasarimYap': panelde('cagir:HYTasarimYap.ac'); break; // web: Tasarım Yap penceresi (3D / 2D / Vektör / Fotoğraf / Corel seçimi)
       default: panelde('metin:' + a.etiket);
     }
   };
@@ -324,13 +324,12 @@ export default function KartDetay() {
           <>
             <div style={{ padding: '16px 16px 8px' }}>
               <button className="hy-etiket hy-asama" onClick={asamaSec} style={{ background: s.renk + '22', color: s.renk, border: 0 }}>{s.ad} <IonIcon icon={chevronDownOutline} /></button>
-              <h1 style={{ margin: '8px 0 4px', fontSize: 24, fontWeight: 800 }}>{kart.musteri}</h1>
-              <div className="hy-soluk">{kart.kaynak} · açan @{kart.karti_acan}</div>
+              <h1 style={{ margin: '6px 0 2px', fontSize: 20, fontWeight: 800, lineHeight: 1.2 }}>{kart.musteri} <small className="hy-soluk" style={{ fontSize: 12, fontWeight: 500 }}>{kart.kaynak} · @{kart.karti_acan}</small></h1>
               <div className="hy-cipler">
                 {siparis?.siparis && <button className="hy-cip turuncu" onClick={siparisMenu}><IonIcon icon={linkOutline} />{siparis.siparis.no}</button>}
                 {siparis?.siparis && <button className={'hy-cip' + (siparis.siparis.hizli ? ' secili' : '')} onClick={hizliDegistir}><IonIcon icon={flashOutline} />Hızlı iş{siparis.siparis.hizli ? ' ✓' : ''}</button>}
                 {fiyatHazir && <span className="hy-cip hy-fiyat-hazir" title="Fiyatlandırma tamamlandı, teklif hazırlanabilir">💰 Fiyat hazır{fiyatHazir.kim ? ' · ' + fiyatHazir.kim : ''}</span>}
-                {nereden && <button className="hy-cip" onClick={neredenSec}><IonIcon icon={pricetagOutline} />{nereden.nereden ? 'Nereden: ' + nereden.nereden : 'Nereden geldi? ✎'}</button>}
+                {nereden && oturum?.rol === 'YONETICI' && <button className="hy-cip" onClick={neredenSec}><IonIcon icon={pricetagOutline} />{nereden.nereden ? 'Nereden: ' + nereden.nereden : 'Nereden geldi? ✎'}</button>}
               </div>
             </div>
 
@@ -397,8 +396,7 @@ export default function KartDetay() {
                   {modulVar('teklif') && <button onClick={() => { setPencere(''); panel.ac([`cagir:HYNeon.ac:${JSON.stringify({ kart: kart.id })}`]); }}><IonIcon icon={bulbOutline} />Neon'da aç</button>}
                   <button onClick={() => { setPencere(''); panelde('cagir:hyEvrak.ac'); }}><IonIcon icon={documentAttachOutline} />Şirket evrakları</button>
                 </div>
-                <button className="hy-alt-genis kirmizi" onClick={() => { setPencere(''); arsivle(); }}><IonIcon icon={archiveOutline} />Arşivle</button>
-                <button className="hy-alt-genis" onClick={() => setPencere('')}>Kapat</button>
+                <button className="hy-alt-genis sakin" onClick={() => { setPencere(''); arsivle(); }}><IonIcon icon={archiveOutline} />Arşivle</button>
               </div>
             </IonModal>
 
