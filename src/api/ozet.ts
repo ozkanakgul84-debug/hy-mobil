@@ -81,8 +81,8 @@ export const MODULLER: ModulTanim[] = [
   {
     id: 'teklifhub', ad: 'Tasarım', acik: '2D / 3D tasarım, vektör, fotoğraf, neon, sunum ve teklif', ikon: colorPaletteOutline, hedef: ['#btnteklifhub'], lisans: ['teklif'],
     alt: [
-      { ad: '2D Tasarım', acik: 'Cam giydirme, roll-up, araç kaplama; her kayıt karta revizyon', ikon: brushOutline, hedef: hub('teklifhub', 0) },
-      { ad: '3D Tasarım', acik: 'Harf ve zemin, malzeme ve ışık, gerçekçi render', ikon: cubeOutline, hedef: hub('teklifhub', 1) },
+      { ad: '2D Tasarım', acik: 'Reklam, matbaa, promosyon alanları; hazır şablonlar; her kayıt karta revizyon', ikon: brushOutline, hedef: hub('teklifhub', 0) },
+      { ad: '3D Tasarım', acik: '3D modelleme; Ürün Tasarla: tabela / kutu harf, totem, neon', ikon: cubeOutline, hedef: hub('teklifhub', 1) },
       { ad: 'Vektör Çizim', acik: 'Kalem, şekil, yazı; iki parmakla yakınlaştır', ikon: createOutline, hedef: ['cagir:HYTasarim.ac:{"mod":"vektor"}'] },
       { ad: 'Fotoğraf Düzenleyici', acik: 'Kırp, yazı ve şekil ekle, baskıya hazır PDF/TIFF', ikon: imageOutline, hedef: ['cagir:HYTasarim.ac:{"mod":"foto"}'] },
       { ad: 'Neon Tek/Çift Sıra', acik: 'Harf dış hattını tek çizgiye, tek çizgiyi kanala çevir', ikon: bulbOutline, hedef: ['cagir:HYNeon.ac:{}'] },

@@ -196,7 +196,7 @@ export function TasarimBolumu({ kartId }: { kartId: number }) {
       {liste.map((p) => (
         <button key={p.id} className="hy-mo-satir" onClick={() => panel.ac([`cagir:HYTasarim.ac:${JSON.stringify(p.tur === 'vektor' || p.tur === 'foto' ? { mod: p.tur, kart: kartId, proje: String(p.id) } : { proje: String(p.id) })}`])}>
           {p.onizleme ? <img src={p.onizleme} alt="" style={{ width: 44, height: 44, objectFit: 'cover', borderRadius: 8 }} /> : <span className="av" style={{ background: '#7c3aed' }}>✏️</span>}
-          <span className="m"><b>{p.ad}</b><small>{p.tur === 'vektor' ? 'Vektör · ' : p.tur === 'foto' ? 'Fotoğraf · ' : ''}Rev {p.rev}{p.tarih ? ' · ' + p.tarih : ''}</small></span>
+          <span className="m"><b>{p.ad}</b><small>{({ vektor: 'Vektör · ', foto: 'Fotoğraf · ', '3d_model': '3D model · ' } as Record<string, string>)[p.tur || ''] || ''}Rev {p.rev}{p.tarih ? ' · ' + p.tarih : ''}</small></span>
         </button>
       ))}
     </section>
