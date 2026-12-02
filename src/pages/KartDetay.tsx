@@ -393,7 +393,6 @@ export default function KartDetay() {
                   <button onClick={() => { setPencere(''); panelde('metin:Teslim ekranı'); }}><IonIcon icon={cubeOutline} />Teslim ekranı</button>
                   <button onClick={() => { setPencere(''); panelde('metin:Etiket bas'); }}><IonIcon icon={pricetagOutline} />Etiket bas</button>
                   {modulVar('teklif') && <button onClick={() => { setPencere(''); panel.ac([`cagir:HYTasarim.ac:${JSON.stringify({ mod: 'vektor', kart: kart.id })}`]); }}><IonIcon icon={createOutline} />Vektör çiz</button>}
-                  {modulVar('teklif') && <button onClick={() => { setPencere(''); panel.ac([`cagir:HYNeon.ac:${JSON.stringify({ kart: kart.id })}`]); }}><IonIcon icon={bulbOutline} />Neon'da aç</button>}
                   <button onClick={() => { setPencere(''); panelde('cagir:hyEvrak.ac'); }}><IonIcon icon={documentAttachOutline} />Şirket evrakları</button>
                 </div>
                 <button className="hy-alt-genis sakin" onClick={() => { setPencere(''); arsivle(); }}><IonIcon icon={archiveOutline} />Arşivle</button>
