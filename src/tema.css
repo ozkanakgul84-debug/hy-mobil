@@ -283,3 +283,4 @@ mark { background: rgba(250,204,21,.45); color: inherit; border-radius: 2px; }
 .hy-tp-dosya small { max-width: 84px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hy-tp-not { font-size: 13px; padding: 4px 0; border-bottom: 1px solid rgba(127,127,127,.12); }
 .hy-tp-alt { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; margin-top: 16px; }
+.hy-saat { border: 1px solid rgba(127,127,127,.35); border-radius: 8px; padding: 3px 4px; font-size: 13px !important; background: transparent; color: inherit; font: inherit; font-size: 14px; }

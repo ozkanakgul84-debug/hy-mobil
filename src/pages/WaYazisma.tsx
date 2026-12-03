@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { IonBackButton, IonButton, IonButtons, IonContent, IonFooter, IonHeader, IonIcon, IonPage, IonSelect, IonSelectOption, IonSpinner, IonTextarea, IonTitle, IonToolbar, useIonActionSheet, useIonAlert, useIonToast } from '@ionic/react';
-import { attachOutline, businessOutline, cameraOutline, cardOutline, closeOutline, documentOutline, folderOpenOutline, imagesOutline, locationOutline, sendOutline, videocamOutline } from 'ionicons/icons';
-import { cariMetni, ibanMetni, kartGetir, konumMetni, WA_TEKRAR_METIN, waAtacBilgi, waEkNumara, waGetir, waGonder, waSil } from '../api/hy';
+import { IonBackButton, IonButton, IonButtons, IonContent, IonFooter, IonHeader, IonIcon, IonPage, IonSelect, IonSelectOption, IonSpinner, IonTextarea, IonTitle, IonToolbar, useIonActionSheet, useIonAlert, useIonRouter, useIonToast } from '@ionic/react';
+import { linkOutline, moonOutline, attachOutline, businessOutline, cameraOutline, cardOutline, closeOutline, documentOutline, folderOpenOutline, imagesOutline, locationOutline, sendOutline, videocamOutline } from 'ionicons/icons';
+import { baglantiMetni, cariMetni, ibanMetni, waBaglantilar, kartGetir, konumMetni, WA_TEKRAR_METIN, waAtacBilgi, waEkNumara, waGetir, waGonder, waSil } from '../api/hy';
 import { dosyaBlob } from '../api/kart';
 import { KartDosyaSecici } from './DosyaOnizle';
 import { aktifOturum } from '../api/client';
@@ -56,6 +56,7 @@ export default function WaYazisma() {
   const [toast] = useIonToast();
   const [menu] = useIonActionSheet();
   const [uyari] = useIonAlert();
+  const router = useIonRouter();
   const [yanit, setYanit] = useState<WaMesaj | null>(null);
   const [ekListe, setEkListe] = useState<Ek[]>([]);
   const [karttan, setKarttan] = useState(false);
@@ -189,6 +190,18 @@ export default function WaYazisma() {
       setMetin((x) => (x.trim() ? x.trim() + '\n\n' : '') + t);
     } catch (e: any) { toast({ message: e.message, duration: 3000, color: 'danger' }); }
   };
+  /** Firma yöneticisinin eklediği hazır bağlantılar (form, katalog vb.): metin kutuya yazılır, kontrol edip gönderirsiniz. */
+  const baglantiSec = async () => {
+    try {
+      const r = await waBaglantilar();
+      const l = r.baglantilar || [];
+      if (!l.length) { toast({ message: 'Hazır bağlantı yok. Yönetici web panelinde WhatsApp 📎 › Hazır bağlantılar’dan ekler.', duration: 3500 }); return; }
+      menu({
+        header: 'Hazır bağlantılar',
+        buttons: [...l.map((b) => ({ text: (b.ikon ? b.ikon + ' ' : '') + b.ad, handler: () => { setMetin((x) => (x.trim() ? x.trim() + '\n\n' : '') + baglantiMetni(b, kart?.musteri || '')); } })), { text: 'Vazgeç', role: 'cancel' }],
+      });
+    } catch (e: any) { toast({ message: e.message, duration: 3000, color: 'danger' }); }
+  };
   const ekle = () => menu({
     header: 'Gönder',
     buttons: [
@@ -200,6 +213,8 @@ export default function WaYazisma() {
       { text: 'Cari bilgilerimiz', icon: businessOutline, handler: () => { metneYaz('cari'); } },
       { text: 'IBAN yolla', icon: cardOutline, handler: () => { metneYaz('iban'); } },
       { text: 'Konum gönder', icon: locationOutline, handler: () => { metneYaz('konum'); } },
+      { text: 'Hazır bağlantılar', icon: linkOutline, handler: () => { setTimeout(baglantiSec, 400); } }, // ilk menü kapanınca ikinci açılsın
+      { text: 'Mesai dışı yanıt ayarı', icon: moonOutline, handler: () => { router.push('/wa-mesai'); } },
       { text: 'Vazgeç', role: 'cancel' },
     ],
   });
@@ -232,7 +247,7 @@ export default function WaYazisma() {
               {m.ekstra?.tel && <div className="hy-wa-ek">📱 {[m.ekstra.tel_ad, telGor ? m.ekstra.tel : ''].filter(Boolean).join(' · ') || 'Ek numara'}</div>}
               {m.metin && <div className="hy-wa-metin">{m.metin}</div>}
               <div className="hy-wa-alt">
-                {m.yon === 'giden' && m.gonderen ? m.gonderen + ' · ' : ''}{saat(m.tarih)}
+                {m.yon === 'giden' && m.gonderen ? (/otomatik|asistan/i.test(m.gonderen) ? '🤖 ' : '') + m.gonderen + ' · ' : ''}{saat(m.tarih)}
                 {m.yon === 'giden' && m.durum === 'read' ? ' ✓✓' : m.yon === 'giden' && m.durum ? ' ✓' : ''}
               </div>
             </div>

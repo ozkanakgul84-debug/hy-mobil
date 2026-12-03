@@ -2,7 +2,7 @@ import {
   bagOutline, barChartOutline, briefcaseOutline, calculatorOutline, callOutline, cashOutline, constructOutline,
   cubeOutline, documentTextOutline, idCardOutline, listOutline, locationOutline, megaphoneOutline, peopleOutline,
   receiptOutline, scaleOutline, colorPaletteOutline, brushOutline, imagesOutline, sparklesOutline, layersOutline, albumsOutline,
-  trendingUpOutline, imageOutline, chatbubblesOutline, createOutline, bulbOutline, cogOutline, folderOpenOutline, logoWhatsapp, mailOutline, headsetOutline, cardOutline, desktopOutline,
+  trendingUpOutline, imageOutline, moonOutline, chatbubblesOutline, createOutline, bulbOutline, cogOutline, folderOpenOutline, logoWhatsapp, mailOutline, headsetOutline, cardOutline, desktopOutline,
 } from 'ionicons/icons';
 import { istek } from './client';
 import type { Oturum } from './types';
@@ -75,6 +75,7 @@ export const MODULLER: ModulTanim[] = [
       { ad: 'CRM Panosu', acik: 'Pazarlama ve Satış sütunlarındaki kartlar', ikon: albumsOutline, yol: '/kartlar' },
       { ad: 'Satış Özeti', acik: 'Satış hunisi, dönüşüm, takılan kartlar, satışçılar', ikon: trendingUpOutline, yol: '/crm-ozet' },
       { ad: 'İletişim Özeti', acik: 'WhatsApp ve e-posta: yanıt bekleyenler', ikon: chatbubblesOutline, yol: '/crm-ozet?g=iletisim' },
+      { ad: 'WhatsApp mesai dışı yanıt', acik: 'Çalışma saatleri, tatiller, otomatik yanıt ve dijital asistan metni', ikon: moonOutline, yol: '/wa-mesai' },
       { ad: 'Pazarlama', acik: 'Ek modül: aranacaklar, temaslar, kaynaklar', ikon: megaphoneOutline, yol: '/modul/pazarlama', lisans: ['pazarlama'] },
     ],
   },

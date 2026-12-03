@@ -178,3 +178,14 @@ export const iletisimOzeti = () => istek<IletisimOzet>('hy-erp/v1/crm-dep/iletis
 export interface FiyatRozet { kart_id: number; zaman?: string; kim?: string }
 export const fiyatRozetleri = () => istek<{ rozetler?: FiyatRozet[] }>('hy-erp/v1/fiyat-pano/rozetler')
   .then((r) => { const m: Record<number, FiyatRozet> = {}; (r.rozetler || []).forEach((x) => { m[+x.kart_id] = x; }); return m; });
+
+/* ── WhatsApp hazır bağlantılar (web 02.12 hy-wa-atac 1.3) ve mesai dışı otomatik yanıt (hy-wa-mesai) ── */
+export interface WaBaglanti { id: string; ad: string; ikon?: string; aciklama?: string; url: string; mesaj?: string }
+export const waBaglantilar = () => istek<{ baglantilar?: WaBaglanti[]; duzenleyebilir?: boolean }>('hy-erp/v1/wa/baglantilar');
+export const baglantiMetni = (b: WaBaglanti, musteri = '') =>
+  (b.mesaj || '{link}').replace(/\{musteri\}/g, musteri.replace(/\s*\((WA|E-?posta)\)\s*$/i, '').trim() || 'Değerli müşterimiz').replace(/\{link\}/g, b.url) + (b.mesaj && !b.mesaj.includes('{link}') ? '\n' + b.url : '');
+export interface MesaiGun { acik: boolean; bas: string; bit: string }
+export interface MesaiAyar { acik: boolean; gunler: Record<string, MesaiGun>; resmi_tatil?: boolean; tatiller: string[]; metin: string; asistan_metni?: string; kapali_metni?: string; etiket_acik?: boolean; etiket?: string }
+export interface Mesai { ayar: MesaiAyar; duzenleyebilir?: boolean; saatler?: string; simdi?: string; mesaide?: boolean; asistan_acik?: boolean }
+export const mesaiGetir = () => istek<Mesai>('hy-erp/v1/wa/mesai');
+export const mesaiKaydet = (ayar: MesaiAyar) => istek<Mesai>('hy-erp/v1/wa/mesai', { govde: { ayar } });
