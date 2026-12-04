@@ -22,7 +22,7 @@ export async function kisiGuncelle(id: number, v: { musteri: string; telefon: st
   return istek(`hy-erp/v1/crm/kartlar/${id}/kisi`, { metot: 'PATCH', govde: v });
 }
 
-export async function kartAc(alanlar: { musteri: string; telefon: string; email: string; kaynak: string; tanim: string }): Promise<number | undefined> {
+export async function kartAc(alanlar: { musteri: string; telefon: string; email: string; kaynak: string; tanim: string; musteri_kategori?: string }): Promise<number | undefined> {
   const r = await istek<any>('hy-erp/v1/crm/kartlar', { govde: alanlar });
   const k = r?.yeniKart || r?.kart || r;
   return Number(k?.id || k?.ID || k?.kart_id) || undefined;
@@ -37,11 +37,43 @@ export async function waGetir(id: number, degisim = ''): Promise<WaYazisma> {
   return istek<WaYazisma>(`hy-erp/v1/crm/kartlar/${id}/whatsapp`, { sorgu: degisim ? { degisim } : {} });
 }
 
-export async function waGonder(id: number, mesaj: string, dosya?: { blob: Blob; ad: string }) {
+export async function waGonder(id: number, mesaj: string, dosya?: { blob: Blob; ad: string }, kime = '', yanitId?: number | string) {
   const fd = new FormData();
   if (mesaj) fd.append('mesaj', mesaj);
+  if (kime) fd.append('kime', kime);
+  if (yanitId) fd.append('yanit_id', String(yanitId));
   if (dosya) fd.append('dosya', dosya.blob, dosya.ad);
   return istek(`hy-erp/v1/crm/kartlar/${id}/whatsapp`, { govde: fd });
+}
+
+/** Yalnız HY kaydını siler: WhatsApp API müşterinin telefonundaki mesajı silmeye izin vermiyor (web ile aynı). */
+export const waSil = (id: number, ids: (number | string)[]) => istek<{ silinen?: (number | string)[] }>(`hy-erp/v1/crm/kartlar/${id}/whatsapp/sil`, { govde: { ids } });
+export const WA_TEKRAR_METIN = 'Merhaba, gönderdiğiniz dosya bize ulaşmadı / açılamadı. Rica etsek tekrar gönderebilir misiniz? Mümkünse 📎 > Belge olarak gönderirseniz daha sağlıklı ulaşır.';
+
+/** WhatsApp 📎 menüsü: firma (cari) bilgileri, banka hesapları, konum. Web paneliyle aynı uç. */
+export interface WaAtacBilgi { firma: { unvan?: string; vergi_no?: string; vergi_dairesi?: string; adres?: string; telefon?: string; email?: string; web?: string; konum?: string }; hesaplar: { ad?: string; banka?: string; iban?: string; doviz?: string; sahip?: string }[] }
+export const waAtacBilgi = () => istek<WaAtacBilgi>('hy-erp/v1/wa/atac-bilgi');
+
+/** Kartın ek numaraları ("Kime" seçimi). pencere: son 24 saatte yazdı mı. */
+export const waEkNumara = (id: number) => istek<{ numaralar: { telefon: string; ad?: string; pencere?: boolean }[]; ana_pencere?: boolean }>(`hy-erp/v1/crm/kartlar/${id}/ek-numara`);
+
+/** Panelin hy-wa-atac metin biçimleri. */
+export function cariMetni(f: WaAtacBilgi['firma']) {
+  const v = [f.vergi_dairesi, f.vergi_no].filter(Boolean).join(' / ');
+  return ['*Firma bilgilerimiz*', f.unvan && 'Ünvan: ' + f.unvan, v && 'Vergi dairesi / no: ' + v, f.adres && 'Adres: ' + f.adres, f.telefon && 'Telefon: ' + f.telefon, f.email && 'E-posta: ' + f.email].filter(Boolean).join('\n');
+}
+export function ibanMetni(b: WaAtacBilgi) {
+  const h = (b.hesaplar || []).filter((x) => x.iban);
+  if (!h.length) return '';
+  return '*Banka hesap bilgilerimiz*\n' + h.map((x) => [
+    'Hesap adı: ' + (x.sahip || x.ad || b.firma.unvan || ''),
+    'Banka: ' + (x.banka || '') + (x.doviz && x.doviz !== 'TL' ? ` (${x.doviz} hesabı)` : ''),
+    'IBAN: ' + x.iban,
+  ].join('\n')).join('\n\n');
+}
+export function konumMetni(f: WaAtacBilgi['firma']) {
+  const url = f.konum || 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent([f.unvan, f.adres].filter(Boolean).join(' '));
+  return ['📍 *Konumumuz*', f.unvan && '*' + f.unvan + '*', f.adres, url].filter(Boolean).join('\n');
 }
 
 export async function logEkle(id: number, metin: string) {
@@ -106,3 +138,54 @@ export function adresMetni(p: Kart['adres_panosu'] | Gorev['adres_panosu']): { m
   const lng = Number(ilk?.lng || ilk?.boylam) || undefined;
   return { metin, lat, lng };
 }
+
+/* ── Müşteri kategorisi (web 23.11, hy-musteri-kategori) ── */
+export type MusteriKategori = 'fason' | 'ajans' | 'mimar' | 'son';
+export const MUSTERI_KATEGORILERI: [MusteriKategori, string][] = [['fason', 'Fason'], ['ajans', 'Ajans'], ['mimar', 'Mimar'], ['son', 'Son kullanıcı']];
+/** Cari musteri_tipi değerinden kategori. */
+export const tiptenKategori = (t?: string): MusteriKategori | '' =>
+  t === 'tabelaci' || t === 'fason' ? 'fason' : t === 'ajans' ? 'ajans' : t === 'mimar' ? 'mimar' : t === 'kapi' || t === 'kurumsal' || t === 'son' ? 'son' : '';
+export const kartKategorisi = (kartId: number) => istek<{ kart_id: number; cari?: boolean; kategori: MusteriKategori | ''; ad?: string; fiyat_tipi?: string }>(`hy-erp/v1/musteri-kategori/kart/${kartId}`);
+export const cariKategoriKaydet = (cariId: number, kategori: MusteriKategori) => istek<any>(`hy-erp/v1/musteri-kategori/cari/${cariId}`, { govde: { kategori } });
+
+/* ── Yeni mesaj uyarıları ve Kart Ara (web 26.11, hy-yeni-mesaj) ── */
+/** kart_id → ['wa','ep','log']: okunmamış WhatsApp / e-posta / log. */
+export const yenilikler = () => istek<{ yenilik: Record<string, string[]> }>('hy-erp/v1/crm/yenilikler').then((r) => r.yenilik || {});
+export const yenilikGoruldu = (kartId: number) => istek<any>(`hy-erp/v1/crm/yenilikler/${kartId}/goruldu`, { govde: {} });
+export interface KartAraSonuc { id: number; musteri: string; telefon?: string; durum: string; tanim?: string; alan?: string; parca?: string }
+/** Sunucuda arar: kart no, müşteri, telefon, e-posta, iş detayı ve log; arşiv dahil. Yetki ve iletişim gizleme sunucuda. */
+export const crmKartAra = (q: string) => istek<{ sonuclar: KartAraSonuc[]; iletisim?: boolean }>('hy-erp/v1/crm/kart-ara', { sorgu: { q } });
+
+/* ── CRM departman özetleri (web 28.11 hy-crm-departman; yetkiye göre süzülür, telefon numarası dönmez) ── */
+export interface SatisOzet {
+  yonetici?: boolean; fiyatGorebilir?: boolean;
+  sutunlar?: { id: string; ad: string; sayi: number }[]; acik?: number;
+  ay?: { acilan: number; onaylanan: number; kaybedilen: number }; gecenAy?: { acilan: number; onaylanan: number; kaybedilen: number };
+  kaynak?: { ad: string; sayi: number }[]; satisci?: { ad: string; acilan: number; onaylanan: number }[];
+  teklif?: { kart: number; toplam: number }; takilan?: { id: number; musteri: string; sutun: string; gun: number }[]; takilanSayi?: number;
+}
+export interface IletisimOzet {
+  mesajGorebilir?: boolean; eposta?: boolean;
+  sayac?: { wa: { bugun: number; hafta: number }; ep: { bugun: number; hafta: number } };
+  yeni?: number; bekleyen?: number; enUzun?: { id: number; musteri: string; dk: number } | null;
+  kartlar?: { id: number; musteri: string; sutun: string; kanal: 'wa' | 'ep'; yon: 'gelen' | 'giden'; zaman: string; dk: number; durum: string; okunmamis?: string[]; metin?: string }[];
+  kartsiz?: { id: number; kimden: string; konu: string; zaman: string; okundu?: boolean }[]; kartsizSayi?: number;
+}
+export const satisOzeti = (sutunIdleri: string[]) => istek<SatisOzet>('hy-erp/v1/crm-dep/satis-ozet', { sorgu: { sutunlar: sutunIdleri.join(',') } });
+export const iletisimOzeti = () => istek<IletisimOzet>('hy-erp/v1/crm-dep/iletisim');
+
+/* ── Fiyatlandırma İş Panosu (web 29.11 hy-fiyat-pano): fiyatı hesaplanan kartlarda "💰 Fiyat hazır" ── */
+export interface FiyatRozet { kart_id: number; zaman?: string; kim?: string }
+export const fiyatRozetleri = () => istek<{ rozetler?: FiyatRozet[] }>('hy-erp/v1/fiyat-pano/rozetler')
+  .then((r) => { const m: Record<number, FiyatRozet> = {}; (r.rozetler || []).forEach((x) => { m[+x.kart_id] = x; }); return m; });
+
+/* ── WhatsApp hazır bağlantılar (web 02.12 hy-wa-atac 1.3) ve mesai dışı otomatik yanıt (hy-wa-mesai) ── */
+export interface WaBaglanti { id: string; ad: string; ikon?: string; aciklama?: string; url: string; mesaj?: string }
+export const waBaglantilar = () => istek<{ baglantilar?: WaBaglanti[]; duzenleyebilir?: boolean }>('hy-erp/v1/wa/baglantilar');
+export const baglantiMetni = (b: WaBaglanti, musteri = '') =>
+  (b.mesaj || '{link}').replace(/\{musteri\}/g, musteri.replace(/\s*\((WA|E-?posta)\)\s*$/i, '').trim() || 'Değerli müşterimiz').replace(/\{link\}/g, b.url) + (b.mesaj && !b.mesaj.includes('{link}') ? '\n' + b.url : '');
+export interface MesaiGun { acik: boolean; bas: string; bit: string }
+export interface MesaiAyar { acik: boolean; gunler: Record<string, MesaiGun>; resmi_tatil?: boolean; tatiller: string[]; metin: string; asistan_metni?: string; kapali_metni?: string; etiket_acik?: boolean; etiket?: string }
+export interface Mesai { ayar: MesaiAyar; duzenleyebilir?: boolean; saatler?: string; simdi?: string; mesaide?: boolean; asistan_acik?: boolean }
+export const mesaiGetir = () => istek<Mesai>('hy-erp/v1/wa/mesai');
+export const mesaiKaydet = (ayar: MesaiAyar) => istek<Mesai>('hy-erp/v1/wa/mesai', { govde: { ayar } });

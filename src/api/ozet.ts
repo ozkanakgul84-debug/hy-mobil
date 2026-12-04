@@ -1,7 +1,8 @@
 import {
   bagOutline, barChartOutline, briefcaseOutline, calculatorOutline, callOutline, cashOutline, constructOutline,
   cubeOutline, documentTextOutline, idCardOutline, listOutline, locationOutline, megaphoneOutline, peopleOutline,
-  receiptOutline, scaleOutline,
+  receiptOutline, scaleOutline, colorPaletteOutline, brushOutline, imagesOutline, sparklesOutline, layersOutline, albumsOutline,
+  trendingUpOutline, imageOutline, moonOutline, chatbubblesOutline, createOutline, bulbOutline, cogOutline, folderOpenOutline, logoWhatsapp, mailOutline, headsetOutline, cardOutline, desktopOutline,
 } from 'ionicons/icons';
 import { istek } from './client';
 import type { Oturum } from './types';
@@ -41,7 +42,7 @@ export const ozetAyar = () => istek<{ ozet: Record<string, boolean>; yonetici?: 
 /** Web panelindeki bir yeri açmak için tıklanacak öğeler (sırayla). '#btnx' gibi CSS seçicileri. */
 export type PanelHedef = string[];
 
-export interface AltBolum { ad: string; acik: string; ikon: string; hedef?: PanelHedef; yol?: string; yakinda?: boolean }
+export interface AltBolum { ad: string; acik: string; ikon: string; hedef?: PanelHedef; yol?: string; yakinda?: boolean; lisans?: string[] }
 export interface ModulTanim {
   id: string;            // modul-ozet anahtarı (crm için özel)
   ad: string;
@@ -51,64 +52,112 @@ export interface ModulTanim {
   hedef: PanelHedef;     // panelde açılacak yer
   lisans?: string[];     // aktifModuller anahtarlarından biri gerekir
   alt?: AltBolum[];
+  gizli?: boolean;       // menüde ayrı satırı yok (başka modülün altında)
 }
 
 const hub = (mod: string, i: number): PanelHedef => [`#btn${mod}`, `#p-${mod} .hm-kutu[data-i="${i}"]`];
 
-/** Sol menüyle aynı sıra (özkan 2026-11-12): Pazarlama, CRM, Fiyatlandırma, Sunum ve Teklif, Üretim, Depolama,
- *  Muhasebe (Perakende Satış, Günlük Harcamalar), İK, Saha Takip, IP Santral, Dijital Pazarlama, Listeler. */
+/** Sol menüyle aynı sıra (web 28.11 hy-modul-menu MOD_SIRA): Fiyat Hesaplama, CRM, Tasarım, Üretim, Saha, Muhasebe ve Stok,
+ *  İK, Dijital Pazarlama, Çağrı Merkezi. Pazarlama artık CRM altında, Depolama Muhasebe ve Stok altında, Listeler yönetimde:
+ *  bunlar "gizli" (menüde ayrı satır değil) ama /modul/<id> özet sayfaları açılmaya devam eder. */
 export const MODULLER: ModulTanim[] = [
-  { id: 'pazarlama', ad: 'Pazarlama', acik: 'Aranacaklar, temaslar, kaynaklar', ikon: megaphoneOutline, hedef: ['#btnpazarlama'], lisans: ['pazarlama'] },
-  { id: 'crm', ad: 'CRM', acik: 'Müşteri kartları ve yazışmalar', ikon: peopleOutline, yol: '/kartlar', hedef: ['#btncrm'], lisans: ['crm'] },
   {
-    id: 'fiyatlama', ad: 'Fiyatlandırma', acik: 'İşin fiyatını çıkar', ikon: calculatorOutline, yol: '/fiyat', hedef: ['#btnfiyatlama'], lisans: ['fiyatlandirma', 'fiyatlama'],
-    alt: [{ ad: 'Fiyat hesapla', acik: 'Kabartma harf ve zemin', ikon: calculatorOutline, yol: '/fiyat' }, { ad: 'Panelde fiyatlandırma', acik: 'Tüm hesap modülleri', ikon: barChartOutline, hedef: ['#btnfiyatlama'] }],
-  },
-  {
-    id: 'teklifhub', ad: 'Sunum ve Teklif', acik: 'Teklif, görsel sunum, 3D Stüdyo', ikon: documentTextOutline, hedef: ['#btnteklifhub'], lisans: ['teklif'],
+    id: 'fiyatlama', ad: 'Fiyat Hesaplama', acik: 'İşin fiyatını çıkar', ikon: calculatorOutline, yol: '/fiyat', hedef: ['#btnfiyatlama'], lisans: ['fiyatlandirma', 'fiyatlama'],
     alt: [
-      { ad: 'Teklif Listesi', acik: 'Verilen teklifler, durumları ve PDF', ikon: documentTextOutline, hedef: hub('teklifhub', 0) },
-      { ad: 'Görsel Sunum (3D Stüdyo)', acik: '3D görselli sunum dosyası', ikon: cubeOutline, hedef: hub('teklifhub', 1) },
-      { ad: 'Görsel Teklif (3D Stüdyo)', acik: 'Gündüz ve gece görselli teklif', ikon: cubeOutline, hedef: hub('teklifhub', 2) },
+      { ad: 'Fiyat hesapla', acik: 'Kabartma harf ve zemin', ikon: calculatorOutline, yol: '/fiyat' },
+      { ad: 'Fiyatlandırma İş Panosu', acik: 'Fiyat bekleyen kartlar; hesaplanınca "💰 Fiyat hazır"', ikon: layersOutline, yol: '/panolar?pano=fiyat' },
+      { ad: 'Panelde fiyatlandırma', acik: 'Tüm hesap modülleri', ikon: barChartOutline, hedef: ['#btnfiyatlama'] },
     ],
   },
   {
-    id: 'uretimhub', ad: 'Üretim', acik: 'Takip, reçeteler, yapılış föyü, saha takvimi', ikon: constructOutline, hedef: ['#btnuretimhub'], lisans: ['uretimModulu', 'uretimTakip', 'urunRecetesi'],
+    id: 'crm', ad: 'CRM', acik: 'Müşteri kartları, Pazarlama ve Satış', ikon: peopleOutline, yol: '/kartlar', hedef: ['#btncrm'], lisans: ['crm'],
+    alt: [
+      { ad: 'CRM Panosu', acik: 'Pazarlama ve Satış sütunlarındaki kartlar', ikon: albumsOutline, yol: '/kartlar' },
+      { ad: 'Satış Özeti', acik: 'Satış hunisi, dönüşüm, takılan kartlar, satışçılar', ikon: trendingUpOutline, yol: '/crm-ozet' },
+      { ad: 'İletişim Özeti', acik: 'WhatsApp ve e-posta: yanıt bekleyenler', ikon: chatbubblesOutline, yol: '/crm-ozet?g=iletisim' },
+      { ad: 'WhatsApp mesai dışı yanıt', acik: 'Çalışma saatleri, tatiller, otomatik yanıt ve dijital asistan metni', ikon: moonOutline, yol: '/wa-mesai' },
+      { ad: 'Pazarlama', acik: 'Ek modül: aranacaklar, temaslar, kaynaklar', ikon: megaphoneOutline, yol: '/modul/pazarlama', lisans: ['pazarlama'] },
+    ],
+  },
+  {
+    id: 'teklifhub', ad: 'Tasarım', acik: '2D / 3D tasarım (tabela, totem, neon), vektör, fotoğraf, sunum ve teklif', ikon: colorPaletteOutline, hedef: ['#btnteklifhub'], lisans: ['teklif'],
+    alt: [
+      { ad: '2D Tasarım', acik: 'Reklam, matbaa, promosyon alanları; hazır şablonlar; her kayıt karta revizyon', ikon: brushOutline, hedef: hub('teklifhub', 0) },
+      { ad: '3D Tasarım', acik: '3D modelleme; ＋ Ürün şablonu: tabela / kutu harf, totem, neon', ikon: cubeOutline, hedef: hub('teklifhub', 1) },
+      { ad: 'Vektör Çizim', acik: 'Kalem, şekil, yazı; iki parmakla yakınlaştır', ikon: createOutline, hedef: ['cagir:HYTasarim.ac:{"mod":"vektor"}'] },
+      { ad: 'Fotoğraf Düzenleyici', acik: 'Kırp, yazı ve şekil ekle, baskıya hazır PDF/TIFF', ikon: imageOutline, hedef: ['cagir:HYTasarim.ac:{"mod":"foto"}'] },
+      { ad: 'Görsel Sunum Hazırla', acik: 'Hazır şablonlarla 3D görselli sunum', ikon: imagesOutline, hedef: hub('teklifhub', 2), yakinda: true },
+      { ad: 'Görsel Teklif Oluştur', acik: 'Gündüz ve gece görselli teklif', ikon: sparklesOutline, hedef: hub('teklifhub', 3), yakinda: true },
+    ],
+  },
+  {
+    id: 'uretimhub', ad: 'Üretim', acik: 'Takip, reçeteler, yapılış föyü, makinalar', ikon: constructOutline, hedef: ['#btnuretimhub'], lisans: ['uretimModulu', 'uretimTakip', 'urunRecetesi'],
     alt: [
       { ad: 'Üretim Takip', acik: 'İş emirleri, istasyonlar, QR', ikon: listOutline, hedef: hub('uretimhub', 0) },
       { ad: 'Ürün Reçeteleri', acik: 'Malzeme ağacı ve maliyet', ikon: cubeOutline, hedef: hub('uretimhub', 1) },
       { ad: 'Yapılış Föyü', acik: 'Görsel şemalı üretim föyü', ikon: documentTextOutline, hedef: hub('uretimhub', 2) },
       { ad: 'Saha Takvimi', acik: 'Montaj ve saha görevleri', ikon: locationOutline, hedef: hub('uretimhub', 3) },
-    ],
-  },
-  { id: 'depo', ad: 'Depolama', acik: 'Stok, hareketler, fire', ikon: bagOutline, hedef: ['#btndepo'], lisans: ['muhasebeStok', 'depo'] },
-  {
-    id: 'muhasebe', ad: 'Muhasebe', acik: 'Fatura, cari, perakende, harcama', ikon: scaleOutline, yol: '/muhasebe', hedef: ['#btnmuhasebe'], lisans: ['muhasebe', 'muhasebeStok'],
-    alt: [
-      { ad: 'Faturalar ve cariler', acik: 'Fatura kes, cari ekle', ikon: receiptOutline, yol: '/muhasebe' },
-      { ad: 'Perakende Satış', acik: 'Kasadan hızlı satış', ikon: cashOutline, hedef: ['#btnperakende'] },
-      { ad: 'Günlük Harcamalar', acik: 'Nakit kasadan harcama girişi', ikon: receiptOutline, hedef: ['#btnhizliharcama'] },
+      { ad: 'Makinalar › CNC Kesim', acik: 'Kesim planı, bıçak, süre, makine kodu', ikon: cogOutline, hedef: ['#btnuretimhub', '#p-uretimhub .hm-cnc'] },
     ],
   },
   {
-    id: 'ikhub', ad: 'İnsan Kaynakları', acik: 'Talepler, izinler, başvurular', ikon: idCardOutline, hedef: ['#btnikhub'],
-    alt: ['Talepler', 'İzin Takvimi', 'Giriş/Çıkış (Perkotek)', 'İş Başvuruları', 'Sözleşmeler', 'Ayarlar'].map((ad, i) => ({ ad, acik: '', ikon: idCardOutline, hedef: hub('ikhub', i), yakinda: i === 2 })),
-  },
-  {
-    id: 'sahahub', ad: 'Saha Takip', acik: 'Saha ekibi ve araçlar', ikon: locationOutline, hedef: ['#btnsahahub'], lisans: ['saha', 'personelTakip'],
+    id: 'sahahub', ad: 'Saha', acik: 'Saha ekibi ve araçlar', ikon: locationOutline, hedef: ['#btnsahahub'], lisans: ['saha', 'personelTakip'],
     alt: [
       { ad: 'Saha görevlerim', acik: 'Uygulamadaki saha ekranı', ikon: locationOutline, yol: '/saha' },
       { ad: 'Saha Personeli Takip', acik: 'Ekibin konumu ve görev durumu', ikon: peopleOutline, hedef: hub('sahahub', 0) },
       { ad: 'Taşıt Takip', acik: 'Araçların konumu ve kullanımı', ikon: briefcaseOutline, hedef: hub('sahahub', 1) },
     ],
   },
-  { id: 'ipsantral', ad: 'IP Santral', acik: 'Çağrılar', ikon: callOutline, hedef: ['#btnipsantral'], lisans: ['ipSantral'] },
-  { id: 'dijital', ad: 'Dijital Pazarlama', acik: 'Site talepleri, paketler', ikon: barChartOutline, hedef: ['#btndijital'], lisans: ['dijitalReklam'] },
   {
-    id: 'listeler', ad: 'Listeler', acik: 'Malzeme, cari, personel', ikon: listOutline, hedef: ['#btnlisteler'],
+    id: 'muhasebe', ad: 'Muhasebe ve Stok', acik: 'Fatura, cari, teklif, stok, evrak', ikon: scaleOutline, yol: '/muhasebe', hedef: ['#btnmuhasebe'], lisans: ['muhasebe', 'muhasebeStok'],
+    alt: [
+      { ad: 'Faturalar ve cariler', acik: 'Fatura kes, cari ekle', ikon: receiptOutline, yol: '/muhasebe' },
+      { ad: 'Muhasebe İş Panosu', acik: 'Fatura kesilecekler, tahsilat, dekont', ikon: layersOutline, yol: '/panolar?pano=muhasebe' },
+      { ad: 'Teklif Listesi', acik: 'Verilen teklifler, durumları ve PDF', ikon: documentTextOutline, hedef: ['#btnteklif'] },
+      { ad: 'Perakende Satış', acik: 'Kasadan hızlı satış', ikon: cashOutline, hedef: ['#btnperakende'] },
+      { ad: 'Günlük Harcamalar', acik: 'Nakit kasadan harcama girişi', ikon: receiptOutline, hedef: ['#btnhizliharcama'] },
+      { ad: 'Depo / Stok', acik: 'Stok, hareketler, fire', ikon: bagOutline, yol: '/modul/depo' },
+      { ad: 'Şirket Evrakları', acik: 'Firma ve personel evrakları, kaşe-imza, form imzalama', ikon: folderOpenOutline, hedef: ['cagir:hyEvrak.ac'] },
+    ],
+  },
+  {
+    id: 'ikhub', ad: 'İK', acik: 'Talepler, izinler, başvurular', ikon: idCardOutline, hedef: ['#btnikhub'],
+    alt: ['Talepler', 'İzin Takvimi', 'Giriş/Çıkış (Perkotek)', 'İş Başvuruları', 'Sözleşmeler', 'Ayarlar'].map((ad, i) => ({ ad, acik: '', ikon: idCardOutline, hedef: hub('ikhub', i), yakinda: i === 2 })),
+  },
+  { id: 'dijital', ad: 'Dijital Pazarlama', acik: 'Site talepleri, paketler', ikon: barChartOutline, hedef: ['#btndijital'], lisans: ['dijitalReklam'] },
+  { id: 'ipsantral', ad: 'Çağrı Merkezi', acik: 'Çağrılar (eski IP Santral)', ikon: callOutline, hedef: ['#btnipsantral'], lisans: ['ipSantral'] },
+  // Menüde ayrı satırı yok (yukarıdaki açıklama); özet sayfaları için tanım duruyor.
+  { id: 'pazarlama', ad: 'Pazarlama', acik: 'Aranacaklar, temaslar, kaynaklar', ikon: megaphoneOutline, hedef: ['#btnpazarlama'], lisans: ['pazarlama'], gizli: true },
+  { id: 'depo', ad: 'Depolama', acik: 'Stok, hareketler, fire', ikon: bagOutline, hedef: ['#btndepo'], lisans: ['muhasebeStok', 'depo'], gizli: true },
+  {
+    id: 'listeler', ad: 'Listeler', acik: 'Malzeme, cari, personel', ikon: listOutline, hedef: ['#btnlisteler'], gizli: true,
     alt: [{ ad: 'Listeleri aç', acik: 'Ortak listeler', ikon: listOutline, hedef: ['#btnlisteler'] }, { ad: 'Teknik Kütüphane', acik: '', ikon: documentTextOutline, hedef: ['#ktUstDugme'] }],
   },
 ];
+
+/** Menüde görünen modüller (lisansa göre), web sol menüsüyle aynı sıra. */
+export const menuModulleri = (o: Oturum | null) => MODULLER.filter((m) => !m.gizli && modulAcik(m, o));
+export const altAcik = (a: AltBolum, o: Oturum | null) => !a.lisans || modulAcik({ lisans: a.lisans } as ModulTanim, o);
+
+/** Eklentiler (web 28.11): hepsi görünür; lisanslı ✓, lisanssız kilitli (dokununca panel tanıtım/satın al penceresini açar). */
+export interface Eklenti { id: string; ad: string; ikon: string; anahtar: string[]; tur: 'eklenti' | 'modul' }
+export const EKLENTILER: Eklenti[] = [
+  { id: 'eklwa', ad: 'WhatsApp', ikon: logoWhatsapp, anahtar: ['whatsAppApi'], tur: 'eklenti' },
+  { id: 'eklemail', ad: 'E-posta', ikon: mailOutline, anahtar: ['ePostaKurulum'], tur: 'eklenti' },
+  { id: 'eklwaai', ad: 'WhatsApp AI Robot', ikon: chatbubblesOutline, anahtar: ['whatsAppAi'], tur: 'eklenti' },
+  { id: 'eklipsai', ad: 'Çağrı Merkezi AI Asistan', ikon: headsetOutline, anahtar: ['ipSantralAi'], tur: 'eklenti' },
+  { id: 'eklbanka', ad: 'Banka / POS Entegrasyonu', ikon: cardOutline, anahtar: ['bankaPosEntegrasyonu'], tur: 'eklenti' },
+  { id: 'btndepo', ad: 'Depo Yönetimi (WMS)', ikon: bagOutline, anahtar: ['depo'], tur: 'eklenti' },
+  { id: 'ekldosya', ad: 'Dosyalama, Drive, Örnek İşler', ikon: folderOpenOutline, anahtar: ['dosyalamaEklentisi', 'driveBaglanti', 'ornekIsler'], tur: 'eklenti' },
+  { id: 'eklcorel', ad: 'CorelDRAW', ikon: brushOutline, anahtar: ['corelDraw'], tur: 'eklenti' },
+  { id: 'ekl-izleme', ad: 'Uzaktan İzleme', ikon: desktopOutline, anahtar: ['uzaktanIzleme'], tur: 'eklenti' },
+];
+/** Oturumdaki eklenti lisansları: giriş paketinde (web paneliyle aynı) duruyor. */
+export function eklentiLisansli(e: Eklenti, o: Oturum | null) {
+  let ek: Record<string, any> = {};
+  try { ek = (JSON.parse(o?.paket || '{}') || {}).eklentiler || {}; } catch { /* eski oturum */ }
+  return e.anahtar.some((k) => ek[k] === true || ek[k] === 'true');
+}
 
 export function modulBul(id: string) { return MODULLER.find((m) => m.id === id); }
 
