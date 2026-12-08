@@ -4,7 +4,8 @@ import { callOutline, albumsOutline, addOutline, listOutline, swapHorizontalOutl
 import KartAra from './KartAra';
 import { aktifOturum } from '../api/client';
 import KartFormu from './KartFormu';
-import { fiyatRozetleri, kartGuncelle, kartlariGetir, yenilikler, type FiyatRozet } from '../api/hy';
+import { fiyatRozetleri, kartGuncelle, kartlariGetir, odemeOlaylari, odemeRozetMetni, yenilikler, type FiyatRozet, type OdemeOlay, type OdemeRozet } from '../api/hy';
+import OdemeUyarilari from './OdemeUyarilari';
 import { sutun, sutunlar } from '../api/sutun';
 import type { Kart } from '../api/types';
 
@@ -15,6 +16,7 @@ export default function Kartlar() {
   const [yeniler, setYeniler] = useState<Record<string, string[]>>({});
   const [parla, setParla] = useState<number | null>(null);
   const [fiyatHazir, setFiyatHazir] = useState<Record<number, FiyatRozet>>({});
+  const [odeme, setOdeme] = useState<{ rozet: Record<string, OdemeRozet>; bana: OdemeOlay[] }>({ rozet: {}, bana: [] });
   const telGor = aktifOturum()?.kartGorusYetkileri?.iletisimGorebilir !== false;
   const [filtre, setFiltre] = useState('hepsi');
   const router = useIonRouter();
@@ -47,6 +49,7 @@ export default function Kartlar() {
   const yukle = useCallback(async () => {
     yenilikler().then(setYeniler).catch(() => {});
     fiyatRozetleri().then(setFiyatHazir).catch(() => {});
+    odemeOlaylari().then((d) => setOdeme({ rozet: d.rozet || {}, bana: d.bana || [] })).catch(() => {});
     try { setKartlar(await kartlariGetir()); setHata(''); } catch (e: any) { setHata(e.message); }
   }, []);
   useEffect(() => { yukle(); }, [yukle]);
@@ -104,6 +107,7 @@ export default function Kartlar() {
       </IonHeader>
       <IonContent>
         <IonRefresher slot="fixed" onIonRefresh={async (e) => { await yukle(); e.detail.complete(); }}><IonRefresherContent /></IonRefresher>
+        <OdemeUyarilari liste={odeme.bana} onDegisti={yukle} />
         {!kartlar && !hata && <div className="hy-bos"><IonSpinner /></div>}
         {hata && <div className="hy-bos">{hata}</div>}
         {kartlar && liste.length === 0 && <div className="hy-bos"><IonIcon icon={albumsOutline} /><p>Kart bulunamadı.</p></div>}
@@ -122,6 +126,7 @@ export default function Kartlar() {
                       </div>
                       <b>{k.musteri || 'İsimsiz müşteri'}</b>
                       {fiyatHazir[k.id] && <span className="hy-fiyat-hazir">💰 Fiyat hazır</span>}
+                      {odeme.rozet[k.id] && <span className={'hy-odeme-rozet ' + odeme.rozet[k.id].tur}>{odemeRozetMetni(odeme.rozet[k.id])}</span>}
                       <p>{k.tanim}</p>
                       <AraDugme k={k} />
                     </div>
@@ -140,6 +145,7 @@ export default function Kartlar() {
                 <div className="hy-satir" style={{ justifyContent: 'space-between' }}>
                   <span className="hy-kartno">#{k.id}</span>
                   <span className="hy-satir" style={{ gap: 6 }}>
+                    {odeme.rozet[k.id] && <span className={'hy-odeme-rozet ' + odeme.rozet[k.id].tur}>{odemeRozetMetni(odeme.rozet[k.id])}</span>}
                     {fiyatHazir[k.id] && <span className="hy-fiyat-hazir" title={'Fiyat hesaplandı' + (fiyatHazir[k.id].kim ? ' · ' + fiyatHazir[k.id].kim : '')}>💰 Fiyat hazır</span>}
                     <span className="hy-etiket" style={{ background: s.renk + '22', color: s.renk }}>{s.ad}</span>
                   </span>

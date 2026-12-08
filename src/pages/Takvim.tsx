@@ -5,7 +5,8 @@ import {
   useIonActionSheet, useIonAlert, useIonRouter, useIonToast,
 } from '@ionic/react';
 import { addOutline, calendarOutline, chevronBackOutline, chevronForwardOutline, closeOutline, openOutline, timerOutline } from 'ionicons/icons';
-import { iso, kartAra, olaylar, randevuDurum, randevuKaydet, randevuSil, takvimGetir, terminHesapla, trGun, type Olay, type TakvimVeri } from '../api/takvim';
+import KartAra from './KartAra';
+import { iso, olaylar, randevuDurum, randevuKaydet, randevuSil, takvimGetir, terminHesapla, trGun, type Olay, type TakvimVeri } from '../api/takvim';
 import { usePanel } from '../panelKanca';
 
 const AYLAR = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
@@ -148,27 +149,14 @@ function RandevuFormu({ taslak, veri, onKapat, onKaydedildi }: { taslak: null | 
   const [gidiyor, setGidiyor] = useState(false);
   const [alert] = useIonAlert();
   const [toast] = useIonToast();
+  const [kartAraAcik, setKartAraAcik] = useState(false);
 
   useEffect(() => {
     if (!taslak) return;
     setTur('randevu'); setBaslik(''); setTarih(taslak.tarih); setSaat('10:00'); setSure('60'); setYer(''); setKisi(''); setTelefon(''); setKart(null); setNotlar(''); setHatirlat('30');
   }, [taslak]);
 
-  function kartSec() {
-    alert({
-      header: 'Kart ara', inputs: [{ name: 'q', placeholder: 'Kart no, müşteri veya telefon' }],
-      buttons: [{ text: 'Vazgeç', role: 'cancel' }, { text: 'Ara', handler: async (v) => {
-        const q = String(v?.q || '').trim(); if (!q) return;
-        try {
-          const r = await kartAra(q);
-          const l = (r.kartlar || []).slice(0, 8);
-          if (!l.length) { toast({ message: 'Kart bulunamadı', duration: 1500 }); return; }
-          alert({ header: 'Kart seç', inputs: l.map((k, i) => ({ type: 'radio' as const, label: `#${k.id} ${k.musteri}`, value: i, checked: i === 0 })),
-            buttons: [{ text: 'Vazgeç', role: 'cancel' }, { text: 'Seç', handler: (i) => { const k = l[i]; if (!k) return; setKart({ id: k.id, musteri: k.musteri }); if (!kisi) setKisi(k.musteri); if (!telefon && k.telefon) setTelefon(k.telefon); } }] });
-        } catch (e: any) { toast({ message: e.message, duration: 2500, color: 'danger' }); }
-      } }],
-    });
-  }
+  const kartSec = () => setKartAraAcik(true);
 
   async function kaydet() {
     if (!baslik.trim() && !kisi.trim() && !kart) { toast({ message: 'Başlık, kişi veya kart girin.', duration: 2000, color: 'warning' }); return; }
@@ -204,6 +192,8 @@ function RandevuFormu({ taslak, veri, onKapat, onKaydedildi }: { taslak: null | 
           <IonItem><IonSelect label="Hatırlat" value={hatirlat} onIonChange={(e) => setHatirlat(e.detail.value)}>{[['0', 'Hatırlatma yok'], ['15', '15 dk önce'], ['30', '30 dk önce'], ['60', '1 saat önce'], ['1440', '1 gün önce']].map(([k, v]) => <IonSelectOption key={k} value={k}>{v}</IonSelectOption>)}</IonSelect></IonItem>
           <IonItem><IonTextarea label="Not" labelPlacement="stacked" autoGrow rows={3} value={notlar} onIonInput={(e) => setNotlar(String(e.detail.value || ''))} /></IonItem>
         </IonList>
+        <KartAra acik={kartAraAcik} baslik="Kart seç" onKapat={() => setKartAraAcik(false)}
+          onSec={(k) => { setKart({ id: k.id, musteri: k.musteri }); if (!kisi) setKisi(k.musteri); if (!telefon && k.telefon) setTelefon(k.telefon); }} />
       </IonContent>
     </IonModal>
   );

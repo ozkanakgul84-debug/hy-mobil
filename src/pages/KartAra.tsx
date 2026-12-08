@@ -4,7 +4,8 @@ import { crmKartAra, type KartAraSonuc } from '../api/hy';
 import { sutun } from '../api/sutun';
 
 /** 🔍 Kart Ara (web panelindeki pencere): sunucuda kart no, müşteri, telefon, e-posta, iş detayı ve log içinde arar; arşivdekiler de çıkar. */
-export default function KartAra({ acik, onKapat }: { acik: boolean; onKapat: () => void }) {
+/** onSec verilirse seçim modunda çalışır (web 07.12 hy-kart-oneri: "Karta bağla" / "Kart no" kutularında eşleşen kartlar). */
+export default function KartAra({ acik, onKapat, onSec, baslik }: { acik: boolean; onKapat: () => void; onSec?: (k: KartAraSonuc) => void; baslik?: string }) {
   const [q, setQ] = useState('');
   const [sonuc, setSonuc] = useState<KartAraSonuc[] | null>(null);
   const [yukleniyor, setYukleniyor] = useState(false);
@@ -36,7 +37,7 @@ export default function KartAra({ acik, onKapat }: { acik: boolean; onKapat: () 
     <IonModal isOpen={acik} onDidPresent={() => kutu.current?.setFocus()} onDidDismiss={onKapat}>
       <IonHeader>
         <IonToolbar>
-          <IonTitle>🔍 Kart Ara</IonTitle>
+          <IonTitle>{baslik || '🔍 Kart Ara'}</IonTitle>
           <IonButtons slot="end"><IonButton onClick={onKapat}>Kapat</IonButton></IonButtons>
         </IonToolbar>
         <IonToolbar><IonSearchbar ref={kutu} value={q} debounce={0} placeholder="Kart no, müşteri, telefon, iş detayı, log…" onIonInput={(e) => setQ(String(e.detail.value || ''))} /></IonToolbar>
@@ -50,7 +51,7 @@ export default function KartAra({ acik, onKapat }: { acik: boolean; onKapat: () 
           {(sonuc || []).map((k) => {
             const s = sutun(k.durum);
             return (
-              <button key={k.id} className="hy-mo-satir" onClick={() => { onKapat(); router.push(`/kartlar/${k.id}`); }}>
+              <button key={k.id} className="hy-mo-satir" onClick={() => { onKapat(); if (onSec) onSec(k); else router.push(`/kartlar/${k.id}`); }}>
                 <span className="m">
                   <b>#{k.id} {vurgu(k.musteri || 'İsimsiz müşteri')}</b>
                   <small>{k.alan ? k.alan + ': ' : ''}{vurgu(k.parca || k.tanim || '')}</small>

@@ -284,3 +284,17 @@ mark { background: rgba(250,204,21,.45); color: inherit; border-radius: 2px; }
 .hy-tp-not { font-size: 13px; padding: 4px 0; border-bottom: 1px solid rgba(127,127,127,.12); }
 .hy-tp-alt { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; margin-top: 16px; }
 .hy-saat { border: 1px solid rgba(127,127,127,.35); border-radius: 8px; padding: 3px 4px; font-size: 13px !important; background: transparent; color: inherit; font: inherit; font-size: 14px; }
+/* 0.8.7: ödeme akışı uyarıları ve rozet */
+.hy-odeme-liste { display: flex; flex-direction: column; gap: 8px; padding: 8px 12px 0; }
+.hy-odeme-u { border-radius: 12px; padding: 10px 12px; background: #ecfdf5; color: #064e3b; border-left: 4px solid #10b981; }
+.hy-odeme-u.kalan { background: #eff6ff; color: #1e3a8a; border-left-color: #3b82f6; }
+.hy-odeme-u.dekont { background: #fffbeb; color: #78350f; border-left-color: #f59e0b; }
+@media (prefers-color-scheme: dark) { .hy-odeme-u { background: #052e22; color: #a7f3d0; } .hy-odeme-u.kalan { background: #0b1f3f; color: #bfdbfe; } .hy-odeme-u.dekont { background: #2d1f05; color: #fde68a; } }
+.hy-odeme-u .bas { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; }
+.hy-odeme-u .bas span { font-size: 13px; opacity: .8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hy-odeme-u .govde { font-size: 13px; margin: 4px 0 6px; }
+.hy-odeme-u .govde small { opacity: .7; }
+.hy-odeme-u .dug { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.hy-odeme-tarih { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; }
+.hy-odeme-rozet { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 700; background: #d1fae5; color: #065f46; white-space: nowrap; }
+.hy-odeme-rozet.kalan { background: #dbeafe; color: #1e40af; }

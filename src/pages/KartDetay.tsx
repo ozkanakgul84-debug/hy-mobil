@@ -3,7 +3,7 @@ import { useParams } from 'react-router-dom';
 import { IonBackButton, IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonModal, IonPage, IonTitle, IonToolbar, IonSpinner, IonTextarea, IonRefresher, IonRefresherContent, useIonToast, useIonActionSheet, useIonAlert, useIonRouter } from '@ionic/react';
 import { callOutline, logoWhatsapp, cameraOutline, navigateOutline, sendOutline, createOutline, chevronDownOutline, checkmarkCircle, ellipseOutline, mailOutline, chatbubblesOutline, folderOpenOutline, ellipsisVertical, openOutline, archiveOutline, flashOutline, linkOutline, locationOutline, micOutline, receiptOutline, calculatorOutline, documentTextOutline, cubeOutline, pricetagOutline, chevronForwardOutline, closeOutline, checkmarkDoneOutline, paperPlaneOutline as onayIkon, brushOutline, constructOutline, removeOutline, documentAttachOutline } from 'ionicons/icons';
 import { asagiIndir, kucukKaldir } from '../kucukKart';
-import { adresMetni, fotoYukle, kartGetir, kartGuncelle, logCoz, logEkle, surecIsaretle, yenilikGoruldu, fiyatRozetleri, type FiyatRozet } from '../api/hy';
+import { adresMetni, fotoYukle, kartGetir, kartGuncelle, logCoz, logEkle, surecIsaretle, yenilikGoruldu, fiyatRozetleri, odemeOlaylari, odemeRozetMetni, type FiyatRozet, type OdemeRozet } from '../api/hy';
 import { aktifOturum } from '../api/client';
 import { islemAdimlari, sutun, sutunlar, surecAdimlari, type SurecAdimi } from '../api/sutun';
 import { adresEkle, ARSIV_SEBEPLERI, hizliIs, kartiArsivle, neredenGetir, neredenKaydet, siparisGetir, siparisLinkGonder, type Siparis } from '../api/kart';
@@ -47,10 +47,12 @@ export default function KartDetay() {
   const [sekme, setSekme] = useState<'' | 'siparis' | 'log'>('');
   const [sdAcik, setSdAcik] = useState(false);
   const [fiyatHazir, setFiyatHazir] = useState<FiyatRozet | null>(null);
+  const [odemeRozet, setOdemeRozet] = useState<OdemeRozet | null>(null);
 
   const yukle = useCallback(async () => {
     try { setKart(await kartGetir(Number(id))); } catch (e: any) { setHata(e.message); }
   }, [id]);
+  useEffect(() => { odemeOlaylari().then((d) => setOdemeRozet((d.rozet || {})[String(id)] || null)).catch(() => {}); }, [id]); // web hy-odeme-akis rozeti
   useEffect(() => { fiyatRozetleri().then((m) => setFiyatHazir(m[Number(id)] || null)).catch(() => {}); }, [id]); // web hy-fiyat-pano: kart başlığında "💰 Fiyat hazır"
   useEffect(() => { kucukKaldir(Number(id)); yenilikGoruldu(Number(id)).catch(() => {}); }, [id]); // açılan kart alt şeritten çıkar; yeni mesaj uyarısı düşer (web ile aynı)
   useEffect(() => {
@@ -328,6 +330,7 @@ export default function KartDetay() {
               <div className="hy-cipler">
                 {siparis?.siparis && <button className="hy-cip turuncu" onClick={siparisMenu}><IonIcon icon={linkOutline} />{siparis.siparis.no}</button>}
                 {siparis?.siparis && <button className={'hy-cip' + (siparis.siparis.hizli ? ' secili' : '')} onClick={hizliDegistir}><IonIcon icon={flashOutline} />Hızlı iş{siparis.siparis.hizli ? ' ✓' : ''}</button>}
+                {odemeRozet && <span className={'hy-cip hy-odeme-rozet ' + odemeRozet.tur}>{odemeRozetMetni(odemeRozet)}</span>}
                 {fiyatHazir && <span className="hy-cip hy-fiyat-hazir" title="Fiyatlandırma tamamlandı, teklif hazırlanabilir">💰 Fiyat hazır{fiyatHazir.kim ? ' · ' + fiyatHazir.kim : ''}</span>}
                 {nereden && oturum?.rol === 'YONETICI' && <button className="hy-cip" onClick={neredenSec}><IonIcon icon={pricetagOutline} />{nereden.nereden ? 'Nereden: ' + nereden.nereden : 'Nereden geldi? ✎'}</button>}
               </div>

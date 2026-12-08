@@ -189,3 +189,11 @@ export interface MesaiAyar { acik: boolean; gunler: Record<string, MesaiGun>; re
 export interface Mesai { ayar: MesaiAyar; duzenleyebilir?: boolean; saatler?: string; simdi?: string; mesaide?: boolean; asistan_acik?: boolean }
 export const mesaiGetir = () => istek<Mesai>('hy-erp/v1/wa/mesai');
 export const mesaiKaydet = (ayar: MesaiAyar) => istek<Mesai>('hy-erp/v1/wa/mesai', { govde: { ayar } });
+
+/* ── Ödeme akışı (web 08.12 hy-odeme-akis): dekont cariye işlenince kart ilerler; "Ön ödeme geldi" / "Kalan ödeme geldi" ── */
+export interface OdemeRozet { tur: 'on' | 'kalan' | string; zaman?: string; bakiye_var?: boolean }
+export interface OdemeOlay { id: number; kart_id: number; musteri?: string; tur: 'on' | 'kalan' | 'dekont' | string; tasindi?: boolean; yeni?: string; onceki?: string; bakiye_var?: boolean; kaynak?: string; zaman?: string }
+export const odemeOlaylari = () => istek<{ rozet?: Record<string, OdemeRozet>; bana?: OdemeOlay[]; yonetici?: boolean }>('hy-erp/v1/odeme-akis/olaylar');
+/** islem: tamam (uyarıyı kapat), geri (kart eski sütuna, tahsilat kalır), teslim (tarih gg.aa.yyyy) */
+export const odemeIslem = (id: number, islem: 'tamam' | 'geri' | 'teslim', govde: Record<string, any> = {}) => istek<any>(`hy-erp/v1/odeme-akis/olay/${id}/${islem}`, { govde });
+export const odemeRozetMetni = (r: OdemeRozet) => (r.tur === 'on' ? '💰 Ön ödeme geldi' : '💰 Ödeme geldi' + (r.bakiye_var ? '' : ' · bakiye yok'));
