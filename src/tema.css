@@ -298,3 +298,29 @@ mark { background: rgba(250,204,21,.45); color: inherit; border-radius: 2px; }
 .hy-odeme-tarih { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; }
 .hy-odeme-rozet { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 700; background: #d1fae5; color: #065f46; white-space: nowrap; }
 .hy-odeme-rozet.kalan { background: #dbeafe; color: #1e40af; }
+
+/* Kart Dosyalar kalıcı pencere (web 08.12) + dosya küçük resimleri */
+.hy-dosya-av { position: relative; overflow: hidden; }
+.hy-dosya-av.resim { background: #f1f5f9 !important; }
+.hy-dosya-av img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.hy-dosya-av i { position: absolute; right: 2px; bottom: 2px; font-style: normal; font-size: 9px; font-weight: 700; background: rgba(0,0,0,.55); color: #fff; border-radius: 4px; padding: 0 3px; }
+.hy-ds-tarih { display: block; color: var(--ion-color-medium); font-size: 11px; }
+.hy-wfs-git { display: inline-block; align-self: flex-start; width: fit-content; margin-top: 3px; font-size: 11px; padding: 1px 7px; border-radius: 6px; border: 1px solid #c9d3e0; color: #1e6fd9; background: rgba(255,255,255,.95); }
+.hy-dk { margin: 10px 12px 0; background: var(--hy-kart-bg); border-radius: 14px; box-shadow: 0 1px 2px rgba(0,0,0,.08); overflow: hidden; }
+.hy-dk-bas { display: flex; align-items: center; gap: 8px; padding: 10px 12px; cursor: pointer; }
+.hy-dk-bas > ion-icon:first-child { color: var(--ion-color-primary); font-size: 18px; }
+.hy-dk-bas button { border: 0; background: transparent; color: inherit; font-size: 18px; padding: 0 4px; }
+.hy-dk.serit .hy-dk-bas { padding: 6px 12px; font-size: 13px; }
+.hy-dk-govde { padding: 0 10px 10px; }
+.hy-dk-alt { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; }
+.hy-dk-alt button { flex: none; border: 1px solid var(--ion-color-light-shade, #ddd); background: transparent; color: inherit; border-radius: 16px; padding: 4px 10px; font-size: 12px; }
+.hy-dk-alt button.secili { background: var(--ion-color-primary); border-color: var(--ion-color-primary); color: #fff; }
+.hy-dk-izgara { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+.hy-dk-karo { position: relative; display: flex; flex-direction: column; align-items: stretch; gap: 3px; border: 0; background: transparent; color: inherit; padding: 0; text-align: left; min-width: 0; }
+.hy-dk-karo .av.buyuk { width: 100%; height: 76px; border-radius: 10px; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 26px; }
+.hy-dk-karo b { font-size: 11px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hy-dk-karo small { font-size: 10px; color: var(--ion-color-medium); }
+.hy-dk-karo .hy-wfs-git { position: absolute; left: 4px; top: 4px; margin: 0; }
+.hy-dk-karo.daha { align-items: center; justify-content: center; height: 76px; border-radius: 10px; background: rgba(0,0,0,.05); font-weight: 700; }
+.hy-sd-linkler { display: flex; flex-wrap: wrap; gap: 4px 10px; padding-top: 6px; font-size: 12px; }
+.hy-sd-linkler a { color: #1e6fd9; text-decoration: none; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

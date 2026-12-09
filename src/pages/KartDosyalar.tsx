@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { IonBackButton, IonButtons, IonContent, IonHeader, IonIcon, IonPage, IonRefresher, IonRefresherContent, IonSegment, IonSegmentButton, IonLabel, IonSpinner, IonTitle, IonToolbar, IonFab, IonFabButton, useIonToast, useIonActionSheet, useIonAlert } from '@ionic/react';
-import { addOutline, documentOutline, folderOpenOutline, imageOutline } from 'ionicons/icons';
+import { addOutline, folderOpenOutline } from 'ionicons/icons';
 import { boyutYaz, dosyaBlob, dosyaSil, dosyaUrl, dosyaYukle, kartDosyalari, type KartDosya } from '../api/kart';
 import { aktifOturum } from '../api/client';
 import { DosyaOnizle } from './DosyaOnizle';
 import { once } from '../api/ozet';
+import { formSayfa, type FormSayfaDosya } from '../api/hy';
+import { tarihYaz } from '../api/dosyaKucuk';
+import { DosyaAv } from './DosyaAv';
 
 /** Kartın dosyaları (web panelindeki "Dosyalar / klasörler"): alt klasörlere göre liste, dokununca açılır. */
 export default function KartDosyalar() {
@@ -27,11 +30,15 @@ export default function KartDosyalar() {
     try { setVeri(await kartDosyalari(kartId)); setHata(''); } catch (e: any) { setHata(e.message); }
   }
   useEffect(() => { yukle(); }, [kartId]);
+  /* Web formundan gelen sayfa görseli / sayfa linki kayıtları: "🔗 Sayfayı aç" (web hy-wf-sayfa ile aynı) */
+  const [sayfa, setSayfa] = useState<Record<string, FormSayfaDosya>>({});
+  useEffect(() => { formSayfa(kartId).then((l) => setSayfa(Object.fromEntries(l.map((x) => [x.ad, x])))); }, [kartId]);
+  const sayfaAc = (f: FormSayfaDosya) => window.open(f.link, '_blank');
 
   const liste = useMemo(() => (veri?.dosyalar || []).filter((d) => alt === 'hepsi' || d.alt_klasor === alt), [veri, alt]);
   const sayi = (a: string) => (veri?.dosyalar || []).filter((d) => d.alt_klasor === a).length;
 
-  const ac = (d: KartDosya) => setOnizle(liste.indexOf(d));
+  const ac = (d: KartDosya) => { const f = sayfa[d.ad]; if (f && (f.tip === 'link' || /\.url$/i.test(d.ad))) sayfaAc(f); else setOnizle(liste.indexOf(d)); };
   const indir = async (d: KartDosya) => {
     try { toast({ message: 'Hazırlanıyor…', duration: 1200 }); window.open(await dosyaUrl(d), '_blank'); }
     catch (e: any) { toast({ message: e.message, duration: 3000, color: 'danger' }); }
@@ -59,7 +66,8 @@ export default function KartDosyalar() {
   const dosyaMenu = (d: KartDosya) => menu({
     header: d.ad,
     buttons: [
-      { text: '👁️ Önizle', handler: () => { ac(d); } },
+      ...(sayfa[d.ad] ? [{ text: '🔗 Sayfayı aç' + (sayfa[d.ad].urun_kodu ? ' · ' + sayfa[d.ad].urun_kodu : ''), handler: () => { sayfaAc(sayfa[d.ad]); } }] : []),
+      { text: '👁️ Önizle', handler: () => { setOnizle(liste.indexOf(d)); } },
       ...(yonetici ? [{ text: '📁 Taşı', handler: () => { tasi(d); } }] : []),
       { text: '⬇️ İndir', handler: () => { indir(d); } },
       ...(yonetici ? [{ text: '🗑️ Sil', role: 'destructive', handler: () => { sil(d); } }] : []),
@@ -105,8 +113,9 @@ export default function KartDosyalar() {
             {liste.map((d) => (
               <button key={d.id} className="hy-mo-satir" onClick={() => { if (!uzunBasildi.current) ac(d); uzunBasildi.current = false; }} onContextMenu={(e) => { e.preventDefault(); basBitir(); uzunBasildi.current = true; dosyaMenu(d); }}
                 onTouchStart={() => basBasla(d)} onTouchEnd={basBitir} onTouchMove={basBitir}>
-                <span className="av" style={{ background: /\.(jpe?g|png|webp|gif|heic)$/i.test(d.ad) ? '#16a34a' : '#2563eb' }}><IonIcon icon={/\.(jpe?g|png|webp|gif|heic)$/i.test(d.ad) ? imageOutline : documentOutline} /></span>
-                <span className="m"><b>{d.ad}</b><small>{d.alt_klasor}{d.alt_yol ? '/' + d.alt_yol : ''} · {boyutYaz(d.boyut)}{d.yukleyen ? ' · ' + d.yukleyen : ''}</small></span>
+                <DosyaAv d={d} />
+                <span className="m"><b>{d.ad}</b><small>{d.alt_klasor}{d.alt_yol ? '/' + d.alt_yol : ''} · {boyutYaz(d.boyut)}{d.yukleyen ? ' · ' + d.yukleyen : ''}</small>{tarihYaz(d.tarih) && <small className="hy-ds-tarih">{tarihYaz(d.tarih)}</small>}
+                  {sayfa[d.ad] && <span className="hy-wfs-git" role="link" onClick={(e) => { e.stopPropagation(); sayfaAc(sayfa[d.ad]); }}>🔗 Sayfayı aç{sayfa[d.ad].urun_kodu ? ' · ' + sayfa[d.ad].urun_kodu : ''}</span>}</span>
                 <span className="tag t-g">{once(d.tarih)}</span>
               </button>
             ))}

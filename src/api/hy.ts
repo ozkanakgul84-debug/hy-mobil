@@ -197,3 +197,8 @@ export const odemeOlaylari = () => istek<{ rozet?: Record<string, OdemeRozet>; b
 /** islem: tamam (uyarıyı kapat), geri (kart eski sütuna, tahsilat kalır), teslim (tarih gg.aa.yyyy) */
 export const odemeIslem = (id: number, islem: 'tamam' | 'geri' | 'teslim', govde: Record<string, any> = {}) => istek<any>(`hy-erp/v1/odeme-akis/olay/${id}/${islem}`, { govde });
 export const odemeRozetMetni = (r: OdemeRozet) => (r.tur === 'on' ? '💰 Ön ödeme geldi' : '💰 Ödeme geldi' + (r.bakiye_var ? '' : ' · bakiye yok'));
+
+/* Web formu sayfa görseli (mu-plugins/hy-wf-sayfa): formun gönderildiği sayfanın görseli / .url kaydı Gelen klasöründe; ad ile eşlenir. */
+export interface FormSayfaDosya { ad: string; link?: string; urun_kodu?: string; baslik?: string; tip?: 'link' | 'gorsel' | string }
+export const formSayfa = (kartId: number) =>
+  istek<{ dosyalar?: FormSayfaDosya[] }>(`hy-erp/v1/form/sayfa/${kartId}`).then((r) => (r.dosyalar || []).filter((d) => d.link)).catch(() => [] as FormSayfaDosya[]);

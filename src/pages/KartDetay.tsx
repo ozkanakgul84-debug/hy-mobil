@@ -18,6 +18,16 @@ import { crmKartCariAc, crmKartFatura } from '../api/muhasebe';
 import type { Kart } from '../api/types';
 import { fotoCek } from '../foto';
 import { yolTarifiUrl } from '../konum';
+import KartDosyaKutusu from './KartDosyaKutusu';
+import { formSayfa, type FormSayfaDosya } from '../api/hy';
+
+/** Sipariş detayındaki http(s) adresleri (web hy-wf-sayfa: metnin altında tıklanabilir bağlantı). */
+function adresler(metin: string) {
+  const o: string[] = [];
+  (String(metin || '').match(/https?:\/\/[^\s<>"'`]+/gi) || []).forEach((u) => { u = u.replace(/[.,;:!?)\]}»"']+$/, ''); if (!o.includes(u)) o.push(u); });
+  return o;
+}
+function kisaAdres(u: string) { try { const x = new URL(u); const y = x.hostname.replace(/^www\./, '') + decodeURI(x.pathname).replace(/\/$/, ''); return y.length > 60 ? y.slice(0, 57) + '…' : y; } catch { return u; } }
 
 export function waNumara(tel: string) {
   const d = (tel || '').replace(/\D/g, '');
@@ -48,6 +58,8 @@ export default function KartDetay() {
   const [sdAcik, setSdAcik] = useState(false);
   const [fiyatHazir, setFiyatHazir] = useState<FiyatRozet | null>(null);
   const [odemeRozet, setOdemeRozet] = useState<OdemeRozet | null>(null);
+  const [formSayfasi, setFormSayfasi] = useState<FormSayfaDosya | null>(null);
+  useEffect(() => { setFormSayfasi(null); formSayfa(Number(id)).then((l) => setFormSayfasi(l.find((x) => x.tip === 'link') || l[0] || null)); }, [id]); // web hy-wf-sayfa
 
   const yukle = useCallback(async () => {
     try { setKart(await kartGetir(Number(id))); } catch (e: any) { setHata(e.message); }
@@ -274,11 +286,13 @@ export default function KartDetay() {
   const bitenler = kart ? adimlar.filter((a) => (kart.surecler || {})[a.key]) : [];
   const bitenSayi = bitenler.length;
   const sonAdim = bitenler[bitenler.length - 1];
+  const klasorYetki = aktifOturum()?.crmIslemYetkileri?.klasorAcabilir !== false;
+  // Web 08.12: "klasörler" (klasorAc) düğmesi kartta çizilmiyor; Dosyalar kalıcı pencere oldu.
   const islemListesi: SurecAdimi[] = [
-    ...(islemAdimlari().length ? islemAdimlari() : [
+    ...(islemAdimlari().length ? islemAdimlari().filter((x) => x.aksiyon !== 'klasorAc') : [
       { key: 'f', etiket: 'Fatura kes', aksiyon: 'faturaKes' }, { key: 'a', etiket: 'Adres', aksiyon: 'adreseGit' },
       { key: 'k', etiket: 'Kamera', aksiyon: 'kameraAc' }, { key: 's', etiket: 'Ses kaydet', aksiyon: 'sesliNot' },
-      { key: 'd', etiket: 'Klasörler', aksiyon: 'klasorAc' }, { key: 'h', etiket: 'Fiyat hesapla', aksiyon: 'fiyatHesapla' },
+      { key: 'h', etiket: 'Fiyat hesapla', aksiyon: 'fiyatHesapla' },
     ] as SurecAdimi[]),
     ...(modulVar('teklif') && !islemAdimlari().some((x) => x.aksiyon === 'teklifHazirla') ? [{ key: 'tk', etiket: 'Teklif Hazırla', aksiyon: 'teklifHazirla' } as SurecAdimi] : []),
   ];
@@ -330,6 +344,7 @@ export default function KartDetay() {
               <div className="hy-cipler">
                 {siparis?.siparis && <button className="hy-cip turuncu" onClick={siparisMenu}><IonIcon icon={linkOutline} />{siparis.siparis.no}</button>}
                 {siparis?.siparis && <button className={'hy-cip' + (siparis.siparis.hizli ? ' secili' : '')} onClick={hizliDegistir}><IonIcon icon={flashOutline} />Hızlı iş{siparis.siparis.hizli ? ' ✓' : ''}</button>}
+                {formSayfasi && <button className="hy-cip" title={formSayfasi.link} onClick={() => window.open(formSayfasi.link, '_blank')}>🌐 Form sayfası{formSayfasi.urun_kodu ? ' · ' + formSayfasi.urun_kodu : formSayfasi.baslik ? ' · ' + formSayfasi.baslik : ''}</button>}
                 {odemeRozet && <span className={'hy-cip hy-odeme-rozet ' + odemeRozet.tur}>{odemeRozetMetni(odemeRozet)}</span>}
                 {fiyatHazir && <span className="hy-cip hy-fiyat-hazir" title="Fiyatlandırma tamamlandı, teklif hazırlanabilir">💰 Fiyat hazır{fiyatHazir.kim ? ' · ' + fiyatHazir.kim : ''}</span>}
                 {nereden && oturum?.rol === 'YONETICI' && <button className="hy-cip" onClick={neredenSec}><IonIcon icon={pricetagOutline} />{nereden.nereden ? 'Nereden: ' + nereden.nereden : 'Nereden geldi? ✎'}</button>}
@@ -350,7 +365,7 @@ export default function KartDetay() {
             <div className="hy-sekmeler">
               <button onClick={() => router.push(`/kartlar/${kart.id}/eposta`)}><IonIcon icon={mailOutline} />E-posta</button>
               <button onClick={() => router.push(`/kartlar/${kart.id}/yazisma`)}><IonIcon icon={chatbubblesOutline} />Yazışma</button>
-              <button onClick={() => router.push(`/kartlar/${kart.id}/dosyalar`)}><IonIcon icon={folderOpenOutline} />Dosyalar</button>
+              {klasorYetki && <button onClick={() => router.push(`/kartlar/${kart.id}/dosyalar`)}><IonIcon icon={folderOpenOutline} />Dosyalar</button>}
               <button onClick={() => panelde()}><IonIcon icon={openOutline} />Panelde</button>
             </div>
 
@@ -402,6 +417,9 @@ export default function KartDetay() {
               </div>
             </IonModal>
 
+            {/* Web 08.12: Dosyalar kalıcı pencere, kart açılınca açık */}
+            {klasorYetki && <KartDosyaKutusu kartId={kart.id} onTam={() => router.push(`/kartlar/${kart.id}/dosyalar`)} />}
+
             {/* Web paneldeki gibi iki ayrı sekme: Sipariş Detayı · Log & Yorumlar. WhatsApp/e-posta kaynaklı kart Log’da açılır. */}
             <div className="hy-ikili-sekme">
               <button className={aktifSekme === 'siparis' ? 'secili' : ''} onClick={() => setSekme('siparis')}>📋 Sipariş Detayı</button>
@@ -411,6 +429,9 @@ export default function KartDetay() {
               <div className="hy-kutu hy-sd-kutu" onClick={() => setSdAcik(true)}>
                 <div className="hy-sd-ust"><span className="hy-soluk">Dokunun, tam ekran düzenleyin</span><span>⛶</span></div>
                 <div style={{ whiteSpace: 'pre-wrap' }}>{kart.tanim || 'Sipariş detayı yok. Yazmak için dokunun.'}</div>
+                {adresler(kart.tanim || '').length > 0 && (
+                  <div className="hy-sd-linkler">{adresler(kart.tanim || '').map((u) => <a key={u} href={u} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}>🔗 {kisaAdres(u)}</a>)}</div>
+                )}
               </div>
             ) : logBolumu}
 
