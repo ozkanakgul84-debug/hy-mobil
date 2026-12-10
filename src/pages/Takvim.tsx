@@ -35,6 +35,7 @@ export default function Takvim() {
     if (!veri) return [] as [string, Olay[]][];
     const g: Record<string, Olay[]> = {};
     olaylar(veri).forEach((o) => { (g[o.tarih] = g[o.tarih] || []).push(o); });
+    Object.keys(veri.termin_ozet || {}).forEach((t) => { g[t] = g[t] || []; }); // yalnız üretim/teslim sayısı olan gün de görünsün
     return Object.entries(g).sort(([a], [b]) => (a < b ? -1 : 1));
   }, [veri]);
 
@@ -45,6 +46,7 @@ export default function Takvim() {
   }, [veri]);
 
   function olayTikla(o: Olay) {
+    if (o.k === 'd') return; // ayrıntısız dolu blok
     if (o.k !== 'r') { if (o.kartId) router.push(`/kartlar/${o.kartId}`); return; }
     const r = o.ham;
     menu({
@@ -79,7 +81,7 @@ export default function Takvim() {
           <IonButtons slot="start"><IonBackButton defaultHref="/moduller" text="" /></IonButtons>
           <IonTitle>Takvim</IonTitle>
           <IonButtons slot="end">
-            <IonButton onClick={() => setTermin(true)} aria-label="Termin hesapla"><IonIcon slot="icon-only" icon={timerOutline} /></IonButton>
+            {veri?.katman?.termin !== 'yok' && <IonButton onClick={() => setTermin(true)} aria-label="Termin hesapla"><IonIcon slot="icon-only" icon={timerOutline} /></IonButton>}
             <IonButton onClick={() => panel.ac(['#btntakvim'])} aria-label="Panelde aç"><IonIcon slot="icon-only" icon={openOutline} /></IonButton>
           </IonButtons>
         </IonToolbar>
@@ -109,7 +111,9 @@ export default function Takvim() {
         {gunler.map(([gun, l], i) => (
           <section key={gun} id={'hy-tk-' + gun} className="hy-mo-panel" {...(gun >= bugun && (i === 0 || gunler[i - 1][0] < bugun) ? { 'data-tk-sonra': '1' } : {})}>
             <h3 style={{ justifyContent: 'space-between' }}>
-              <span style={{ color: gun === bugun ? 'var(--ion-color-primary)' : undefined }}>{gun === bugun ? 'Bugün · ' : ''}{trGun(gun)}</span>
+              <span style={{ color: gun === bugun ? 'var(--ion-color-primary)' : undefined }}>{gun === bugun ? 'Bugün · ' : ''}{trGun(gun)}
+                {veri?.termin_ozet?.[gun] && <span className="hy-tk-ozet">{!!veri.termin_ozet[gun].uretim && <i>🏭 Üretim {veri.termin_ozet[gun].uretim}</i>}{!!veri.termin_ozet[gun].teslim && <i>🚚 Teslim {veri.termin_ozet[gun].teslim}</i>}</span>}
+              </span>
               <IonButton size="small" fill="clear" onClick={() => setForm({ tarih: gun })} aria-label="Bu güne ekle"><IonIcon icon={addOutline} /></IonButton>
             </h3>
             {l.map((o) => (

@@ -17,7 +17,7 @@ let pdfjsSoz: Promise<any> | null = null;
 let calisan = 0;
 const sira: (() => void)[] = [];
 
-function pdfjsYukle(): Promise<any> {
+export function pdfjsYukle(): Promise<any> {
   const w = window as any;
   if (w.pdfjsLib) return Promise.resolve(w.pdfjsLib);
   if (pdfjsSoz) return pdfjsSoz;

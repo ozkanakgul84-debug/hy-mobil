@@ -57,7 +57,7 @@ export async function paneliAc(yol = PANEL_YOLU, hedef: string[] = []): Promise<
         var pr=a.slice(6).split(':'),yol=pr.shift().split('.'),arg=pr.join(':'),f=window,ust=null;
         for(var j=0;j<yol.length&&f;j++){ust=f;f=f[yol[j]];}
         if(typeof f!=='function')return setTimeout(adim,250);
-        try{f.call(ust,arg?JSON.parse(arg):undefined);}catch(e){}
+        try{var av=arg?JSON.parse(arg):undefined;if(av&&av.__args&&av.__args.length!==undefined)f.apply(ust,av.__args);else f.call(ust,av);}catch(e){} // {"__args":[a,b]} → f(a,b)
         if(++i<h.length)setTimeout(adim,350);
         return;
       }

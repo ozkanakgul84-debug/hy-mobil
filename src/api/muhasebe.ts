@@ -25,6 +25,7 @@ export interface Belge {
   doviz: string; kur?: number; aciklama?: string; kalemler: Kalem[]; ara_toplam: number; iskonto_toplam?: number; kdv_toplam: number;
   genel_toplam: number; genel_toplam_tl?: number; odeme_durumu?: string; odenen?: number; kalan?: number; gecikti?: boolean;
   fatura_eksik?: string[]; kart_id?: number | null;
+  efatura_durum?: string; efatura_ettn?: string;
 }
 
 export interface MuOturum {
@@ -94,4 +95,35 @@ export function toplamlar(kalemler: Kalem[]) {
   });
   const kdvT = Object.values(kdv).reduce((a, b) => a + b, 0);
   return { ara: r2(ara), isk: r2(isk), kdv, kdvT: r2(kdvT), genel: r2(ara - isk + kdvT) };
+}
+
+/* ── Vergi no ile cari bilgisi (web hy-mu-vkn 1.0.0) ── */
+export function vknOk(v: string) {
+  if (!/^\d{10}$/.test(v)) return false; let t = 0;
+  for (let i = 0; i < 9; i++) { const d = (+v[i] + 9 - i) % 10; t += d === 0 ? 0 : ((d * Math.pow(2, 9 - i)) % 9 || 9); }
+  return (10 - (t % 10)) % 10 === +v[9];
+}
+export function tcOk(v: string) {
+  if (!/^[1-9]\d{10}$/.test(v)) return false; const d = v.split('').map(Number);
+  const t1 = (d[0] + d[2] + d[4] + d[6] + d[8]) * 7 - (d[1] + d[3] + d[5] + d[7]);
+  if (((t1 % 10) + 10) % 10 !== d[9]) return false;
+  return d.slice(0, 10).reduce((a, b) => a + b, 0) % 10 === d[10];
+}
+export interface VknSonuc {
+  gecerli: boolean; mesaj?: string; tur?: 'vkn' | 'tc' | string; kaynak?: 'gib' | string; adres_yok?: boolean;
+  kayitli?: { id: number; unvan: string; aktif?: number | string }[];
+  bilgi?: { unvan?: string; vergi_dairesi?: string; adres?: string; il?: string; ilce?: string; efatura?: boolean } | null;
+}
+export const vknSorgula = (v: string) => istek<VknSonuc>(`hy-muhasebe/v1/vkn/${v}`);
+
+/* ── e-Fatura / e-Arşiv (web hy-mu-efatura + hy-mu-qnb, 09.12) ── */
+export interface UblOzet { dosya: string; no: string; profil: string; tur: 'efatura' | 'earsiv' | string; tip: string; ettn: string; toplam: { matrah: number; kdv: number; genel: number; doviz: string }; hatalar: string[]; uyarilar: string[]; hazir: boolean; xml?: string }
+export interface QnbKayit { tur: 'efatura' | 'earsiv' | string; durum?: 'alindi' | 'islendi' | 'hata' | '' | string; aciklama?: string; son_hata?: string; no?: string; ettn?: string; yanit?: number; zaman?: string; url?: string }
+export const belgeUbl = (id: number) => istek<UblOzet>(`${M}/belgeler/${id}/ubl`);
+export const belgeQnb = (id: number, yenile = false) => istek<{ bagli?: boolean; kayit?: QnbKayit | null; hata?: string }>(`${M}/belgeler/${id}/qnb` + (yenile ? '?yenile=1' : ''));
+export const belgeQnbPdf = (id: number) => istek<{ veri: string; tur: string; dosya: string }>(`${M}/belgeler/${id}/qnb-pdf`);
+/** GİB'e gönderir (geri alınamaz). Web mu.js ile aynı uç. */
+export const belgeEfaturaGonder = (id: number) => istek<any>(`${M}/belgeler/${id}/efatura`, { govde: {} });
+export async function muEklentiler(): Promise<Record<string, boolean>> {
+  try { return ((await muOturum()) as any).eklenti || {}; } catch { return {}; }
 }

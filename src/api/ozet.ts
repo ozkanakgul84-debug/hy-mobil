@@ -2,7 +2,7 @@ import {
   bagOutline, barChartOutline, briefcaseOutline, calculatorOutline, callOutline, cashOutline, constructOutline,
   cubeOutline, documentTextOutline, idCardOutline, listOutline, locationOutline, megaphoneOutline, peopleOutline,
   receiptOutline, scaleOutline, colorPaletteOutline, brushOutline, imagesOutline, sparklesOutline, layersOutline, albumsOutline,
-  trendingUpOutline, imageOutline, moonOutline, chatbubblesOutline, createOutline, bulbOutline, cogOutline, folderOpenOutline, logoWhatsapp, mailOutline, headsetOutline, cardOutline, desktopOutline,
+  trendingUpOutline, imageOutline, moonOutline, chatbubblesOutline, createOutline, calendarOutline, bulbOutline, cogOutline, folderOpenOutline, logoWhatsapp, mailOutline, headsetOutline, cardOutline, desktopOutline,
 } from 'ionicons/icons';
 import { istek } from './client';
 import type { Oturum } from './types';
@@ -96,7 +96,7 @@ export const MODULLER: ModulTanim[] = [
       { ad: 'Üretim Takip', acik: 'İş emirleri, istasyonlar, QR', ikon: listOutline, hedef: hub('uretimhub', 0) },
       { ad: 'Ürün Reçeteleri', acik: 'Malzeme ağacı ve maliyet', ikon: cubeOutline, hedef: hub('uretimhub', 1) },
       { ad: 'Yapılış Föyü', acik: 'Görsel şemalı üretim föyü', ikon: documentTextOutline, hedef: hub('uretimhub', 2) },
-      { ad: 'Saha Takvimi', acik: 'Montaj ve saha görevleri', ikon: locationOutline, hedef: hub('uretimhub', 3) },
+      { ad: 'Şema Düzenleyici', acik: 'Yapılış föyü şemaları', ikon: createOutline, hedef: [...hub('uretimhub', 2), '#p-uretim .ur-sekme[data-s="sema"]'] },
       { ad: 'Makinalar › CNC Kesim', acik: 'Kesim planı, bıçak, süre, makine kodu', ikon: cogOutline, hedef: ['#btnuretimhub', '#p-uretimhub .hm-cnc'] },
     ],
   },
@@ -106,6 +106,7 @@ export const MODULLER: ModulTanim[] = [
       { ad: 'Saha görevlerim', acik: 'Uygulamadaki saha ekranı', ikon: locationOutline, yol: '/saha' },
       { ad: 'Saha Personeli Takip', acik: 'Ekibin konumu ve görev durumu', ikon: peopleOutline, hedef: hub('sahahub', 0) },
       { ad: 'Taşıt Takip', acik: 'Araçların konumu ve kullanımı', ikon: briefcaseOutline, hedef: hub('sahahub', 1) },
+      { ad: 'Saha Takvimi', acik: 'Montaj ve saha görevleri, harita/rota (web 09.12: Üretim’den taşındı)', ikon: calendarOutline, hedef: hub('sahahub', 2) },
     ],
   },
   {

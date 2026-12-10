@@ -324,3 +324,36 @@ mark { background: rgba(250,204,21,.45); color: inherit; border-radius: 2px; }
 .hy-dk-karo.daha { align-items: center; justify-content: center; height: 76px; border-radius: 10px; background: rgba(0,0,0,.05); font-weight: 700; }
 .hy-sd-linkler { display: flex; flex-wrap: wrap; gap: 4px 10px; padding-top: 6px; font-size: 12px; }
 .hy-sd-linkler a { color: #1e6fd9; text-decoration: none; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hy-tk-ozet { display: inline-flex; gap: 6px; margin-left: 8px; vertical-align: middle; }
+.hy-tk-ozet i { font-style: normal; font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 10px; background: rgba(239,68,68,.12); color: #b91c1c; }
+/* Vergi no ile cari bilgisi (web hy-mu-vkn) */
+.hvk-dur { display: flex; flex-direction: column; gap: 4px; padding: 6px 16px 10px; font-size: 12.5px; line-height: 1.4; }
+.hvk-dur .soluk { color: var(--ion-color-medium); }
+.hvk-dur .kirmizi { color: var(--ion-color-danger); }
+.hvk-dur .yesil { color: #15803d; }
+.hvk-dur .uyari { color: #b45309; background: rgba(245,158,11,.12); padding: 4px 8px; border-radius: 8px; }
+.hvk-dur .oneri { text-align: left; border: 1px dashed var(--ion-color-primary); background: transparent; color: inherit; border-radius: 8px; padding: 4px 8px; font-size: 12px; }
+ion-input.hvk-hata { --highlight-color: var(--ion-color-danger); color: var(--ion-color-danger); }
+ion-input.hvk-tamam { color: #15803d; }
+/* e-Fatura / e-Arşiv (web hy-mu-efatura + hy-mu-qnb) */
+.hy-ef { display: grid; gap: 8px; }
+.hy-ef-rozet { display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 10px; background: rgba(100,116,139,.15); }
+.hy-ef-rozet.yesil { background: rgba(22,163,74,.14); color: #15803d; }
+.hy-ef-rozet.sari { background: rgba(245,158,11,.16); color: #b45309; }
+.hy-ef-rozet.kirmizi { background: rgba(239,68,68,.14); color: #b91c1c; }
+.hy-ef-dug { display: flex; flex-wrap: wrap; gap: 6px; }
+.hy-ef-liste { border-radius: 10px; padding: 8px 10px; margin: 8px 0; font-size: 13px; }
+.hy-ef-liste ul { margin: 4px 0 0; padding-left: 18px; }
+.hy-ef-liste.kirmizi { background: rgba(239,68,68,.1); }
+.hy-ef-liste.sari { background: rgba(245,158,11,.12); }
+.hy-ef-ubl p { margin: 6px 0; }
+/* Muhasebe › Satış (web hy-mu-satis) */
+.hy-satis-mod { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 10px 12px 4px; }
+.hy-satis-mod button { display: flex; flex-direction: column; gap: 2px; text-align: left; padding: 10px; border-radius: 12px; border: 1px solid rgba(128,128,128,.25); background: var(--hy-kart-bg); color: inherit; }
+.hy-satis-mod button.on { border-color: var(--ion-color-primary); box-shadow: 0 0 0 1px var(--ion-color-primary) inset; }
+.hy-satis-mod b { font-size: 13px; }
+.hy-satis-mod span { font-size: 11px; color: var(--ion-color-medium); }
+.hy-satis-secili { margin-top: 8px; }
+.hy-satis-dug { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.hy-satis-har { display: flex; gap: 8px; font-size: 12px; padding: 4px 0; border-top: 1px solid rgba(128,128,128,.12); }
+.hy-satis-har .m { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

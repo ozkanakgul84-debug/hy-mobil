@@ -15,6 +15,9 @@ export async function pushBaslat() {
   if (izin.receive !== 'granted') return;
   await PushNotifications.addListener('registration', (t) => { cihazKaydet(t.value, Capacitor.getPlatform()).catch(() => {}); });
   await PushNotifications.addListener('pushNotificationActionPerformed', (a) => {
+    const veri: any = a.notification.data || {};
+    // web hy-telefona-ara: masaüstündeki 📞 Ara → telefonda arama ekranı
+    if ((veri.tur === 'ara' || veri.tip === 'ara') && veri.telefon) { window.open('tel:' + String(veri.telefon).replace(/[^\d+]/g, ''), '_self'); return; }
     const kart = a.notification.data?.kart_id;
     if (kart) window.location.hash = '';
     if (kart) window.history.pushState({}, '', `/kartlar/${kart}`);

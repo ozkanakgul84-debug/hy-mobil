@@ -4,6 +4,7 @@ import { IonBackButton, IonButton, IonButtons, IonContent, IonHeader, IonPage, I
 import { BELGE_DURUM, BELGE_TIPLERI, ODEME_DURUM, belgeGetir, belgeKes, para, sayi, tarihTR, type Belge } from '../../api/muhasebe';
 import { paneliAc } from '../../panel';
 import FaturaFormu from './FaturaFormu';
+import EfaturaBolumu from './EfaturaBolumu';
 
 export default function FaturaDetay() {
   const { id } = useParams();
@@ -69,11 +70,12 @@ export default function FaturaDetay() {
               <div className="genel"><span>Genel toplam</span><b>{para(b.genel_toplam, b.doviz)}</b></div>
               {b.durum === 'kesildi' && <div><span>Ödenen / kalan</span><b>{para(b.odenen || 0)} / {para(b.kalan || 0)}</b></div>}
             </div>
+            <EfaturaBolumu b={b} onDegisti={yukle} />
             {b.aciklama && <><div className="hy-bolum">Not</div><div className="hy-kutu" style={{ whiteSpace: 'pre-wrap' }}>{b.aciklama}</div></>}
             <div style={{ padding: 12, display: 'grid', gap: 8 }}>
               {b.durum === 'taslak' && <IonButton expand="block" onClick={kes}>Faturayı kes</IonButton>}
               {b.durum === 'taslak' && <IonButton expand="block" fill="outline" onClick={() => setDuzenle(true)}>Düzenle</IonButton>}
-              <IonButton expand="block" fill="clear" onClick={() => paneliAc()}>Yazdır, tahsilat, e-Fatura: panelde aç</IonButton>
+              <IonButton expand="block" fill="clear" onClick={() => paneliAc()}>Yazdır, tahsilat: panelde aç</IonButton>
             </div>
             <FaturaFormu acik={duzenle} baslangic={{ id: b.id, tip: b.tip, cari_id: b.cari_id, kart_id: b.kart_id, kalemler: b.kalemler, aciklama: b.aciklama, tarih: b.tarih?.slice(0, 10), vade: b.vade?.slice(0, 10) }}
               onKapat={() => setDuzenle(false)} onKaydedildi={() => { setDuzenle(false); yukle(); }} />

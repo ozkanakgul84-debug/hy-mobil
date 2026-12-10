@@ -3,18 +3,20 @@ import { IonBackButton, IonButtons, IonContent, IonFab, IonFabButton, IonHeader,
 import { addOutline } from 'ionicons/icons';
 import { BELGE_DURUM, BELGE_TIPLERI, CARI_TIPLERI, belgelerGetir, carilerGetir, muOturum, para, tarihTR, type Belge, type Cari } from '../../api/muhasebe';
 import CariFormu from './CariFormu';
-import FaturaFormu from './FaturaFormu';
+import FaturaFormu, { type FaturaBaslangic } from './FaturaFormu';
+import SatisSekmesi from './SatisSekmesi';
 
 /** Muhasebe: faturalar ve cariler. Yeni fatura / yeni cari buradan. */
 export default function Muhasebe() {
-  const [sekme, setSekme] = useState<'fatura' | 'cari'>('fatura');
+  const [sekme, setSekme] = useState<'fatura' | 'satis' | 'cari'>('fatura');
   const [belgeler, setBelgeler] = useState<Belge[] | null>(null);
   const [cariler, setCariler] = useState<Cari[] | null>(null);
   const [ara, setAra] = useState('');
   const [hata, setHata] = useState('');
   const [yetki, setYetki] = useState<Record<string, boolean>>({});
   const [faturaAc, setFaturaAc] = useState(false);
-  const [cariForm, setCariForm] = useState<{ acik: boolean; cari?: Cari | null }>({ acik: false });
+  const [faturaBas, setFaturaBas] = useState<FaturaBaslangic | null>(null);
+  const [cariForm, setCariForm] = useState<{ acik: boolean; cari?: Cari | null; unvan?: string }>({ acik: false });
   const router = useIonRouter();
 
   const yukle = useCallback(async () => {
@@ -41,10 +43,11 @@ export default function Muhasebe() {
         <IonToolbar>
           <IonSegment value={sekme} onIonChange={(e) => setSekme(e.detail.value as any)}>
             <IonSegmentButton value="fatura"><IonLabel>Faturalar</IonLabel></IonSegmentButton>
+            <IonSegmentButton value="satis"><IonLabel>Satış</IonLabel></IonSegmentButton>
             <IonSegmentButton value="cari"><IonLabel>Cariler</IonLabel></IonSegmentButton>
           </IonSegment>
         </IonToolbar>
-        <IonToolbar><IonSearchbar value={ara} onIonInput={(e) => setAra(String(e.detail.value || ''))} placeholder={sekme === 'fatura' ? 'Fatura no, cari' : 'Ünvan, telefon, vergi no'} /></IonToolbar>
+        <IonToolbar><IonSearchbar value={ara} onIonInput={(e) => setAra(String(e.detail.value || ''))} placeholder={sekme === 'fatura' ? 'Fatura no, cari' : sekme === 'satis' ? 'Müşteri ara: ünvan, yetkili, vergi no' : 'Ünvan, telefon, vergi no'} /></IonToolbar>
       </IonHeader>
       <IonContent>
         <IonRefresher slot="fixed" onIonRefresh={async (e) => { await yukle(); e.detail.complete(); }}><IonRefresherContent /></IonRefresher>
@@ -84,14 +87,19 @@ export default function Muhasebe() {
             {!cListe.length && <div className="hy-bos">Cari yok.</div>}
           </IonList>
         )}
+        {sekme === 'satis' && cariler && (
+          <SatisSekmesi cariler={cariler} ara={ara} yetki={yetki}
+            onYeniCari={(unvan) => setCariForm({ acik: true, cari: null, unvan })}
+            onFatura={(cariId) => { setFaturaBas({ tip: 'satis', cari_id: cariId }); setFaturaAc(true); }} />
+        )}
         <div style={{ height: 88 }} />
-        {(sekme === 'cari' || yetki.fatura !== false) && (
+        {sekme !== 'satis' && (sekme === 'cari' || yetki.fatura !== false) && (
           <IonFab slot="fixed" vertical="bottom" horizontal="end">
-            <IonFabButton onClick={() => (sekme === 'fatura' ? setFaturaAc(true) : setCariForm({ acik: true, cari: null }))} aria-label="Ekle"><IonIcon icon={addOutline} /></IonFabButton>
+            <IonFabButton onClick={() => (sekme === 'fatura' ? (setFaturaBas(null), setFaturaAc(true)) : setCariForm({ acik: true, cari: null }))} aria-label="Ekle"><IonIcon icon={addOutline} /></IonFabButton>
           </IonFab>
         )}
-        <FaturaFormu acik={faturaAc} onKapat={() => setFaturaAc(false)} onKaydedildi={(id) => { setFaturaAc(false); yukle(); router.push(`/muhasebe/fatura/${id}`); }} />
-        <CariFormu acik={cariForm.acik} cari={cariForm.cari} onKapat={() => setCariForm({ acik: false })} onKaydedildi={() => { setCariForm({ acik: false }); yukle(); }} />
+        <FaturaFormu acik={faturaAc} baslangic={faturaBas} onKapat={() => { setFaturaAc(false); setFaturaBas(null); }} onKaydedildi={(id) => { setFaturaAc(false); setFaturaBas(null); yukle(); router.push(`/muhasebe/fatura/${id}`); }} />
+        <CariFormu acik={cariForm.acik} cari={cariForm.cari} varsayilanUnvan={cariForm.unvan || ''} onKapat={() => setCariForm({ acik: false })} onKaydedildi={() => { setCariForm({ acik: false }); yukle(); }} />
       </IonContent>
     </IonPage>
   );
