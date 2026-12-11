@@ -357,3 +357,18 @@ ion-input.hvk-tamam { color: #15803d; }
 .hy-satis-dug { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .hy-satis-har { display: flex; gap: 8px; font-size: 12px; padding: 4px 0; border-top: 1px solid rgba(128,128,128,.12); }
 .hy-satis-har .m { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Ofis dosyası önizleme (web hy-ofis) */
+.hy-of-mobil { align-self: stretch; width: 100%; min-height: 100%; background: #e5e7eb; color: #111; display: flex; flex-direction: column; }
+.hy-of-ic { flex: 1; overflow: auto; -webkit-overflow-scrolling: touch; }
+.hy-of-ic .docx-wrapper { background: #e5e7eb !important; padding: 8px !important; }
+.hy-of-ic .docx-wrapper > section.docx { margin-bottom: 8px !important; box-shadow: 0 1px 4px rgba(0,0,0,.2); }
+.hy-of-tablo { overflow: auto; background: #fff; }
+.hy-of-tablo table { border-collapse: collapse; font-size: 12px; }
+.hy-of-tablo td { border: 1px solid #d1d5db; padding: 3px 6px; white-space: nowrap; }
+.hy-of-sekmeler { display: flex; gap: 4px; overflow-x: auto; padding: 6px; background: #f3f4f6; }
+.hy-of-sekmeler button { flex: none; border: 1px solid #d1d5db; background: #fff; border-radius: 6px; padding: 4px 10px; font-size: 12px; color: #111; }
+.hy-of-sekmeler button.on { background: #16a34a; border-color: #16a34a; color: #fff; }
+.hy-of-alt { text-align: center; font-size: 11px; color: #6b7280; padding: 4px; }
+.hy-of-sunum { padding: 6px; }
+/* Google ile düzenleme çubuğu */
+.hy-of-duz { display: grid; gap: 8px; }

@@ -6,6 +6,7 @@ import { formSayfa, type FormSayfaDosya } from '../api/hy';
 import { tarihYaz } from '../api/dosyaKucuk';
 import { DosyaAv } from './DosyaAv';
 import { DosyaOnizle } from './DosyaOnizle';
+import OfisDuzenle from './OfisDuzenle';
 
 /**
  * Web 08.12: kartta Dosyalar, WhatsApp/E-posta gibi kalıcı pencere. Kart her açıldığında AÇIK gelir,
@@ -17,6 +18,8 @@ export default function KartDosyaKutusu({ kartId, onTam }: { kartId: number; onT
   const [alt, setAlt] = useState('hepsi');
   const [sayfa, setSayfa] = useState<Record<string, FormSayfaDosya>>({});
   const [onizle, setOnizle] = useState<number | null>(null);
+  const [duzenlenen, setDuzenlenen] = useState<KartDosya | null>(null);
+  const yenile = () => kartDosyalari(kartId).then(setVeri).catch(() => {});
   useEffect(() => {
     setAcik(true); setAlt('hepsi'); setVeri(null);
     kartDosyalari(kartId).then(setVeri).catch(() => setVeri({ alt_klasorler: [], dosyalar: [] }));
@@ -64,7 +67,8 @@ export default function KartDosyaKutusu({ kartId, onTam }: { kartId: number; onT
           )}
         </div>
       )}
-      <DosyaOnizle liste={liste} sira={onizle} onKapat={() => setOnizle(null)} />
+      <DosyaOnizle liste={liste} sira={onizle} onKapat={() => setOnizle(null)} onDuzenle={(d) => { setOnizle(null); setDuzenlenen(d); }} />
+      <OfisDuzenle kartId={kartId} dosya={duzenlenen} onKapat={() => setDuzenlenen(null)} onKaydedildi={() => setTimeout(yenile, 800)} />
     </div>
   );
 }

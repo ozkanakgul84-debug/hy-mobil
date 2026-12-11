@@ -1,11 +1,50 @@
 import { useEffect, useRef, useState } from 'react';
 import { IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonLabel, IonList, IonItem, IonModal, IonSpinner, IonTitle, IonToolbar, IonSegment, IonSegmentButton } from '@ionic/react';
-import { chevronBackOutline, chevronForwardOutline, closeOutline, documentOutline, downloadOutline, imageOutline } from 'ionicons/icons';
+import { chevronBackOutline, chevronForwardOutline, closeOutline, createOutline, documentOutline, downloadOutline, imageOutline } from 'ionicons/icons';
+import { ofisCiz, ofisTur } from '../api/ofis';
 import { boyutYaz, dosyaUrl, kartDosyalari, metinMi, resimMi, sesMi, videoMu, type KartDosya } from '../api/kart';
 
 /** Tam ekran dosya önizleme (web paneldeki yüzen önizlemenin telefon hali): resim (iki parmakla yakınlaştır), video/ses oynar,
  *  metin gösterilir; diğerleri İndir/Aç. Sola-sağa kaydırınca aynı klasörde önceki/sonraki dosya. */
-export function DosyaOnizle({ liste, sira, onKapat }: { liste: KartDosya[]; sira: number | null; onKapat: () => void }) {
+/** DOCX / XLSX / PPTX önizleme (web hy-ofis ile aynı kütüphaneler). */
+function OfisGorunum({ url, ad }: { url: string; ad: string }) {
+  const kutu = useRef<HTMLDivElement>(null);
+  const [durum, setDurum] = useState('yukleniyor');
+  const [bilgi, setBilgi] = useState<{ bilgi: string; sayfalar?: string[] } | null>(null);
+  const [sayfa, setSayfa] = useState(0);
+  const blob = useRef<Blob | null>(null);
+  useEffect(() => {
+    let iptal = false;
+    setDurum('yukleniyor'); setSayfa(0); blob.current = null;
+    (async () => {
+      try {
+        const y = await fetch(url); if (!y.ok) throw new Error('Dosya okunamadı (' + y.status + ')');
+        blob.current = await y.blob(); if (iptal || !kutu.current) return;
+        const b = await ofisCiz(kutu.current, blob.current, ad, 0); if (iptal) return;
+        // Word sayfası A4 genişliğinde gelir: telefona sığdır (web'deki "Sığdır")
+        const sec = kutu.current.querySelector('section.docx') as HTMLElement | null;
+        const sar = kutu.current.querySelector('.docx-wrapper') as HTMLElement | null;
+        if (sec && sar) { const z = Math.min(1, (kutu.current.clientWidth - 8) / (sec.offsetWidth + 16)); (sar.style as any).zoom = String(z); }
+        setBilgi(b); setDurum('tamam');
+      } catch (e: any) { if (!iptal) setDurum(e.message || 'Önizleme açılamadı'); }
+    })();
+    return () => { iptal = true; };
+  }, [url, ad]);
+  const sayfaSec = async (i: number) => { setSayfa(i); if (blob.current && kutu.current) { try { await ofisCiz(kutu.current, blob.current, ad, i); } catch { /* */ } } };
+  return (
+    <div className="hy-of-mobil">
+      {durum === 'yukleniyor' && <div className="hy-oz-orta"><IonSpinner /><p>Önizleme hazırlanıyor…</p></div>}
+      {durum !== 'yukleniyor' && durum !== 'tamam' && <div className="hy-oz-orta"><IonIcon icon={documentOutline} style={{ fontSize: 56 }} /><p>{durum}</p><IonButton href={url} target="_blank"><IonIcon slot="start" icon={downloadOutline} />Aç / İndir</IonButton></div>}
+      {bilgi?.sayfalar && bilgi.sayfalar.length > 1 && (
+        <div className="hy-of-sekmeler">{bilgi.sayfalar.map((n, i) => <button key={n} className={i === sayfa ? 'on' : ''} onClick={() => sayfaSec(i)}>{n}</button>)}</div>
+      )}
+      <div ref={kutu} className={'hy-of-ic hy-of-' + ofisTur(ad)} />
+      {bilgi?.bilgi && <div className="hy-of-alt">{bilgi.bilgi}</div>}
+    </div>
+  );
+}
+
+export function DosyaOnizle({ liste, sira, onKapat, onDuzenle }: { liste: KartDosya[]; sira: number | null; onKapat: () => void; onDuzenle?: (d: KartDosya) => void }) {
   const [i, setI] = useState(0);
   const [url, setUrl] = useState('');
   const [metin, setMetin] = useState('');
@@ -34,10 +73,10 @@ export function DosyaOnizle({ liste, sira, onKapat }: { liste: KartDosya[]; sira
         <IonToolbar color="dark">
           <IonButtons slot="start"><IonButton onClick={onKapat} aria-label="Kapat"><IonIcon slot="icon-only" icon={closeOutline} /></IonButton></IonButtons>
           <IonTitle style={{ fontSize: 15 }}>{d?.ad}<div style={{ fontSize: 11, opacity: .7 }}>{d ? `${i + 1}/${liste.length} · ${d.alt_klasor} · ${boyutYaz(d.boyut)}` : ''}</div></IonTitle>
-          <IonButtons slot="end">{url && <IonButton href={url} target="_blank" download={d?.ad} aria-label="İndir"><IonIcon slot="icon-only" icon={downloadOutline} /></IonButton>}</IonButtons>
+          <IonButtons slot="end">{d && onDuzenle && ofisTur(d.ad) && <IonButton className="hy-ofis-duzenle" onClick={() => onDuzenle(d)} aria-label="Düzenle (Google)"><IonIcon slot="icon-only" icon={createOutline} /></IonButton>}{url && <IonButton href={url} target="_blank" download={d?.ad} aria-label="İndir"><IonIcon slot="icon-only" icon={downloadOutline} /></IonButton>}</IonButtons>
         </IonToolbar>
       </IonHeader>
-      <IonContent color="dark" scrollY={!!metin}>
+      <IonContent color="dark" scrollY={!!metin || (!!d && !!ofisTur(d.ad) && ofisTur(d.ad) !== 'eski')}>
         <div className="hy-oz-govde"
           onTouchStart={(e) => { dokun.current = e.touches.length === 1 ? e.touches[0].clientX : null; }}
           onTouchEnd={(e) => { if (dokun.current === null) return; const dx = e.changedTouches[0].clientX - dokun.current; dokun.current = null; if (Math.abs(dx) > 70) git(dx < 0 ? 1 : -1); }}>
@@ -47,6 +86,7 @@ export function DosyaOnizle({ liste, sira, onKapat }: { liste: KartDosya[]; sira
             : videoMu(d.ad) ? <video src={url} controls playsInline className="hy-oz-medya" />
             : sesMi(d.ad) ? <div className="hy-oz-orta"><audio src={url} controls /></div>
             : metin ? <pre className="hy-oz-metin">{metin}</pre>
+            : ofisTur(d.ad) && ofisTur(d.ad) !== 'eski' ? <OfisGorunum url={url} ad={d.ad} />
             : <div className="hy-oz-orta"><IonIcon icon={documentOutline} style={{ fontSize: 64 }} /><p>Bu dosya türü burada gösterilemiyor.</p><IonButton href={url} target="_blank"><IonIcon slot="start" icon={downloadOutline} />Aç / İndir</IonButton></div>)}
         </div>
         {liste.length > 1 && <>

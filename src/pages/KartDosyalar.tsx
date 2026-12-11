@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { IonBackButton, IonButtons, IonContent, IonHeader, IonIcon, IonPage, IonRefresher, IonRefresherContent, IonSegment, IonSegmentButton, IonLabel, IonSpinner, IonTitle, IonToolbar, IonFab, IonFabButton, useIonToast, useIonActionSheet, useIonAlert } from '@ionic/react';
-import { addOutline, folderOpenOutline } from 'ionicons/icons';
+import { IonButton, IonBackButton, IonButtons, IonContent, IonHeader, IonIcon, IonPage, IonRefresher, IonRefresherContent, IonSegment, IonSegmentButton, IonLabel, IonSpinner, IonTitle, IonToolbar, IonFab, IonFabButton, useIonToast, useIonActionSheet, useIonAlert } from '@ionic/react';
+import { addOutline, folderOpenOutline, linkOutline } from 'ionicons/icons';
 import { boyutYaz, dosyaBlob, dosyaSil, dosyaUrl, dosyaYukle, kartDosyalari, type KartDosya } from '../api/kart';
 import { aktifOturum } from '../api/client';
 import { DosyaOnizle } from './DosyaOnizle';
@@ -9,6 +9,8 @@ import { once } from '../api/ozet';
 import { formSayfa, type FormSayfaDosya } from '../api/hy';
 import { tarihYaz } from '../api/dosyaKucuk';
 import { DosyaAv } from './DosyaAv';
+import OfisDuzenle from './OfisDuzenle';
+import { linkleriTara, linkSonucMetni, ofisTur } from '../api/ofis';
 
 /** Kartın dosyaları (web panelindeki "Dosyalar / klasörler"): alt klasörlere göre liste, dokununca açılır. */
 export default function KartDosyalar() {
@@ -25,6 +27,15 @@ export default function KartDosyalar() {
   const basili = useRef<any>(null);
   const uzunBasildi = useRef(false);
   const yonetici = aktifOturum()?.rol === 'YONETICI';
+  const [duzenlenen, setDuzenlenen] = useState<KartDosya | null>(null);
+  const [taraniyor, setTaraniyor] = useState(false);
+  /* Link İndir (web hy-link-indir): müşteri mesajlarındaki WeTransfer/Drive/Dropbox linkleri Gelen'e kayıt olarak açılır */
+  const linkTara = async () => {
+    setTaraniyor(true);
+    try { const r = await linkleriTara(kartId); toast({ message: linkSonucMetni(r), duration: 2500, color: 'success' }); setTimeout(yukle, 1200); }
+    catch (e: any) { toast({ message: e.message, duration: 3500, color: 'danger' }); }
+    finally { setTaraniyor(false); }
+  };
 
   async function yukle() {
     try { setVeri(await kartDosyalari(kartId)); setHata(''); } catch (e: any) { setHata(e.message); }
@@ -68,6 +79,7 @@ export default function KartDosyalar() {
     buttons: [
       ...(sayfa[d.ad] ? [{ text: '🔗 Sayfayı aç' + (sayfa[d.ad].urun_kodu ? ' · ' + sayfa[d.ad].urun_kodu : ''), handler: () => { sayfaAc(sayfa[d.ad]); } }] : []),
       { text: '👁️ Önizle', handler: () => { setOnizle(liste.indexOf(d)); } },
+      ...(ofisTur(d.ad) ? [{ text: '✏️ Düzenle (Google)', handler: () => { setDuzenlenen(d); } }] : []),
       ...(yonetici ? [{ text: '📁 Taşı', handler: () => { tasi(d); } }] : []),
       { text: '⬇️ İndir', handler: () => { indir(d); } },
       ...(yonetici ? [{ text: '🗑️ Sil', role: 'destructive', handler: () => { sil(d); } }] : []),
@@ -92,6 +104,7 @@ export default function KartDosyalar() {
         <IonToolbar>
           <IonButtons slot="start"><IonBackButton defaultHref={`/kartlar/${kartId}`} text="" /></IonButtons>
           <IonTitle>Dosyalar · #{kartId}</IonTitle>
+          <IonButtons slot="end"><IonButton className="hy-link-tara" onClick={linkTara} disabled={taraniyor} aria-label="Linkleri şimdi tara"><IonIcon slot="start" icon={linkOutline} />{taraniyor ? 'Taranıyor…' : 'Linkleri tara'}</IonButton></IonButtons>
         </IonToolbar>
         {veri && (
           <IonToolbar>
@@ -121,12 +134,13 @@ export default function KartDosyalar() {
             ))}
           </div>
         )}
-        {veri && <p className="hy-soluk" style={{ fontSize: 12, textAlign: 'center', padding: '4px 16px 80px' }}>Dosyaya dokunun: önizleme. Uzun basın: Önizle / Taşı / İndir / Sil.</p>}
+        {veri && <p className="hy-soluk" style={{ fontSize: 12, textAlign: 'center', padding: '4px 16px 80px' }}>Dosyaya dokunun: önizleme. Uzun basın: Önizle / Düzenle (Google) / Taşı / İndir / Sil. Müşteri mesajlarındaki WeTransfer/Drive linkleri 5 dakikada bir Gelen'e alınır; beklemeden "Linkleri tara".</p>}
         <IonFab slot="fixed" vertical="bottom" horizontal="end">
           <IonFabButton aria-label="Klasöre kaydet" onClick={() => yukleGirdi.current?.click()}><IonIcon icon={addOutline} /></IonFabButton>
         </IonFab>
         <input ref={yukleGirdi} type="file" multiple hidden onChange={(e) => { const f = Array.from(e.target.files || []); e.target.value = ''; if (f.length) klasoreKaydet(f); }} />
-        <DosyaOnizle liste={liste} sira={onizle} onKapat={() => setOnizle(null)} />
+        <DosyaOnizle liste={liste} sira={onizle} onKapat={() => setOnizle(null)} onDuzenle={(d) => { setOnizle(null); setDuzenlenen(d); }} />
+        <OfisDuzenle kartId={kartId} dosya={duzenlenen} onKapat={() => setDuzenlenen(null)} onKaydedildi={() => setTimeout(yukle, 800)} />
       </IonContent>
     </IonPage>
   );
