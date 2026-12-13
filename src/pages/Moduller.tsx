@@ -1,5 +1,5 @@
 import { IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonPage, IonTitle, IonToolbar, useIonRouter } from '@ionic/react';
-import { checkmarkCircle, chevronDownOutline, extensionPuzzleOutline, lockClosedOutline, barChartOutline, layersOutline, listOutline, calendarOutline, chevronForwardOutline, gridOutline, openOutline, personCircleOutline, settingsOutline } from 'ionicons/icons';
+import { downloadOutline, checkmarkCircle, chevronDownOutline, extensionPuzzleOutline, lockClosedOutline, barChartOutline, layersOutline, listOutline, calendarOutline, chevronForwardOutline, gridOutline, openOutline, personCircleOutline, settingsOutline } from 'ionicons/icons';
 import { aktifOturum } from '../api/client';
 import { EKLENTILER, altAcik, eklentiLisansli, menuModulleri, type AltBolum } from '../api/ozet';
 import { useState } from 'react';
@@ -49,13 +49,19 @@ export default function Moduller() {
           {ekAcik && EKLENTILER.map((e) => {
             const l = eklentiLisansli(e, o);
             return (
-              <button key={e.id} className={'hy-mo-modul alt hy-eklenti' + (l ? ' lisansli' : ' kilitli')} onClick={() => panel.ac(['#' + e.id])}>
+              <button key={e.id} className={'hy-mo-modul alt hy-eklenti' + (l ? ' lisansli' : ' kilitli')} onClick={() => (e.yol ? router.push(e.yol) : panel.ac(['#' + e.id]))}>
                 <IonIcon className="ik" icon={e.ikon} />
                 <span className="m"><b>{e.ad}</b><small>{l ? 'Lisanslı' : 'Lisans yok: tanıtım ve satın al'}</small></span>
                 <IonIcon className="ok" icon={l ? checkmarkCircle : lockClosedOutline} />
               </button>
             );
           })}
+          {/* Kurulum Paketleri (web 13.12): sol menüde ayrı başlık; telefon, bilgisayar ve NAS'a kurulan uygulamalar */}
+          <button className="hy-mo-modul hy-kp-giris" onClick={() => router.push('/kurulum')}>
+            <IonIcon className="ik" icon={downloadOutline} />
+            <span className="m"><b>Kurulum Paketleri</b><small>Telefon, bilgisayar ve NAS'a kurulan uygulamalar</small></span>
+            <IonIcon className="ok" icon={chevronForwardOutline} />
+          </button>
           <button className="hy-mo-modul" onClick={() => router.push('/takvim')}>
             <IonIcon className="ik" icon={calendarOutline} />
             <span className="m"><b>Takvim</b><small>Randevu, keşif, toplantı, montaj ve terminler</small></span>

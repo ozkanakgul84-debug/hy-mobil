@@ -19,6 +19,7 @@ import GorevDetay from './pages/GorevDetay';
 import Bildirimler from './pages/Bildirimler';
 import Profil from './pages/Profil';
 import Moduller from './pages/Moduller';
+import KurulumPaketleri from './pages/KurulumPaketleri';
 import Ozet from './pages/Ozet';
 import Takvim from './pages/Takvim';
 import IslemKaydi from './pages/IslemKaydi';
@@ -100,6 +101,7 @@ export default function App() {
               <Route path="/islem-kaydi" element={<IslemKaydi />} />
               <Route path="/modul/:mod" element={<ModulOzet />} />
               <Route path="/moduller" element={<Moduller />} />
+              <Route path="/kurulum" element={<KurulumPaketleri />} />
               <Route path="/profil" element={<Profil oturum={aktifOturum()!} onCikis={() => setOturum(null)} />} />
               <Route path="*" element={<Navigate to={sahaAcik && oturum.rol !== 'YONETICI' ? '/saha' : '/ozet'} replace />} />
             </Routes>

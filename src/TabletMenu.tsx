@@ -1,5 +1,5 @@
 import { IonContent, IonHeader, IonIcon, IonMenu, IonMenuToggle, IonTitle, IonToolbar, useIonRouter } from '@ionic/react';
-import { checkmarkCircle, extensionPuzzleOutline, lockClosedOutline, albumsOutline, barChartOutline, layersOutline, calendarOutline, gridOutline, homeOutline, listOutline, notificationsOutline, openOutline, settingsOutline } from 'ionicons/icons';
+import { downloadOutline, checkmarkCircle, extensionPuzzleOutline, lockClosedOutline, albumsOutline, barChartOutline, layersOutline, calendarOutline, gridOutline, homeOutline, listOutline, notificationsOutline, openOutline, settingsOutline } from 'ionicons/icons';
 import { useLocation } from 'react-router-dom';
 import { aktifOturum } from './api/client';
 import { EKLENTILER, altAcik, eklentiLisansli, menuModulleri } from './api/ozet';
@@ -43,12 +43,14 @@ export default function TabletMenu() {
             const l = eklentiLisansli(e, o);
             return (
               <IonMenuToggle key={e.id} autoHide={false}>
-                <button className={'hy-tm-satir alt hy-eklenti' + (l ? ' lisansli' : ' kilitli')} disabled={panel.aciliyor} onClick={() => panel.ac(['#' + e.id])} title={l ? 'Lisanslı' : 'Lisans yok: tanıtım ve satın al'}>
+                <button className={'hy-tm-satir alt hy-eklenti' + (l ? ' lisansli' : ' kilitli')} disabled={panel.aciliyor} onClick={() => (e.yol ? git(e.yol) : panel.ac(['#' + e.id]))} title={l ? 'Lisanslı' : 'Lisans yok: tanıtım ve satın al'}>
                   <IonIcon icon={e.ikon} /><span>{e.ad}</span><IonIcon className="dis" icon={l ? checkmarkCircle : lockClosedOutline} />
                 </button>
               </IonMenuToggle>
             );
           })}
+          <div className="hy-tm-baslik"><span style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}><IonIcon icon={downloadOutline} />Kurulum Paketleri</span></div>
+          {satir('kurulum', 'Tüm paketler', downloadOutline, () => git('/kurulum'), { aktif: yer === '/kurulum' })}
           <div className="hy-tm-baslik">Genel işlemler</div>
           {satir('panolar', 'Departman Panoları', layersOutline, () => git('/panolar'), { aktif: yer === '/panolar' })}
           <div className="hy-tm-baslik">Yönetim</div>

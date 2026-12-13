@@ -141,7 +141,7 @@ export const menuModulleri = (o: Oturum | null) => MODULLER.filter((m) => !m.giz
 export const altAcik = (a: AltBolum, o: Oturum | null) => !a.lisans || modulAcik({ lisans: a.lisans } as ModulTanim, o);
 
 /** Eklentiler (web 28.11): hepsi görünür; lisanslı ✓, lisanssız kilitli (dokununca panel tanıtım/satın al penceresini açar). */
-export interface Eklenti { id: string; ad: string; ikon: string; anahtar: string[]; tur: 'eklenti' | 'modul' }
+export interface Eklenti { id: string; ad: string; ikon: string; anahtar: string[]; tur: 'eklenti' | 'modul'; /** uygulama içi sayfa (panel yerine) */ yol?: string }
 export const EKLENTILER: Eklenti[] = [
   { id: 'eklwa', ad: 'WhatsApp', ikon: logoWhatsapp, anahtar: ['whatsAppApi'], tur: 'eklenti' },
   { id: 'eklemail', ad: 'E-posta', ikon: mailOutline, anahtar: ['ePostaKurulum'], tur: 'eklenti' },
@@ -150,7 +150,7 @@ export const EKLENTILER: Eklenti[] = [
   { id: 'eklbanka', ad: 'Banka / POS Entegrasyonu', ikon: cardOutline, anahtar: ['bankaPosEntegrasyonu'], tur: 'eklenti' },
   { id: 'btndepo', ad: 'Depo Yönetimi (WMS)', ikon: bagOutline, anahtar: ['depo'], tur: 'eklenti' },
   { id: 'ekldosya', ad: 'Dosyalama, Drive, Örnek İşler', ikon: folderOpenOutline, anahtar: ['dosyalamaEklentisi', 'driveBaglanti', 'ornekIsler'], tur: 'eklenti' },
-  { id: 'eklcorel', ad: 'CorelDRAW', ikon: brushOutline, anahtar: ['corelDraw'], tur: 'eklenti' },
+  { id: 'eklcorel', ad: 'Corel Makrolar', ikon: brushOutline, anahtar: ['corelDraw'], tur: 'eklenti', yol: '/kurulum?bolum=corel' }, // web 13.12: CorelDRAW → Corel Makrolar
   { id: 'ekl-izleme', ad: 'Uzaktan İzleme', ikon: desktopOutline, anahtar: ['uzaktanIzleme'], tur: 'eklenti' },
 ];
 /** Oturumdaki eklenti lisansları: giriş paketinde (web paneliyle aynı) duruyor. */
