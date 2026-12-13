@@ -9,7 +9,7 @@ let oturum: Oturum | null = null;
 let cikisDinleyici: (() => void) | null = null;
 
 export class ApiHatasi extends Error {
-  constructor(mesaj: string, public durum = 0, public kod = '') { super(mesaj); }
+  constructor(mesaj: string, public durum = 0, public kod = '', public veri: any = null) { super(mesaj); }
 }
 
 export async function oturumYukle(): Promise<Oturum | null> {
@@ -60,7 +60,7 @@ export async function istek<T = any>(yol: string, secenek: { metot?: string; gov
     cikisDinleyici?.();
     throw new ApiHatasi('Oturum süreniz doldu, yeniden giriş yapın.', 401);
   }
-  if (!yanit.ok) throw new ApiHatasi(veri?.message || `Hata (${yanit.status})`, yanit.status, veri?.code || veri?.data?.kod || '');
+  if (!yanit.ok) throw new ApiHatasi(veri?.message || veri?.mesaj || `Hata (${yanit.status})`, yanit.status, veri?.code || veri?.data?.kod || '', veri);
   if (veri && veri.durum === 'hata') throw new ApiHatasi(veri.mesaj || 'İşlem başarısız.');
   return veri as T;
 }

@@ -78,13 +78,15 @@ export interface LogSatiri {
 
 export interface WaMesaj {
   id: number | string;
+  ekstra?: { tel?: string; tel_ad?: string; [k: string]: any };
   yon: 'gelen' | 'giden';
   tip: string;
   metin: string;
   tarih: string;
   durum?: string;
   gonderen?: string;
-  medya?: { url?: string; ad?: string } | null;
+  medya?: { url?: string; ad?: string; boyut?: number; mime?: string } | null;
+  yanit?: { id: number | string; yon: 'gelen' | 'giden'; ozet?: string } | null;
 }
 
 export interface WaYazisma {
