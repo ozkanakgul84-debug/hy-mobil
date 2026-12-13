@@ -56,7 +56,7 @@ export const yazismaGonder = (kartId: number, kanalId: number, metin: string) =>
   istek<any>('hy-yazisma/v1/mesaj', { govde: kanalId ? { metin, ekler: [], yanit_id: 0, kanal_id: kanalId } : { metin, ekler: [], yanit_id: 0, kart_id: kartId } });
 
 /* ── Dosyalar (kart arşiv klasörü) ── */
-export interface KartDosya { id: number; ad: string; alt_klasor: string; alt_yol?: string; boyut: number; mime: string; kaynak?: string; durum?: string; yukleyen?: string; tarih: string; url?: string; indir_url?: string; uzak?: boolean }
+export interface KartDosya { id: number; ad: string; alt_klasor: string; alt_yol?: string; boyut: number; mime: string; kaynak?: string; durum?: string; yukleyen?: string; tarih: string; url?: string; indir_url?: string; uzak?: boolean; /** Gönderilmemiş ek: cihazdaki dosyanın blob: adresi */ yerel?: string }
 export const kartDosyalari = (kartId: number) =>
   istek<{ klasor: string; alt_klasorler: string[]; dosyalar: KartDosya[]; yerel_uygulama?: { bagli?: boolean } }>(`hy-erp/v1/arsiv/kart/${kartId}`);
 
@@ -72,6 +72,7 @@ export async function dosyaGetir(id: number): Promise<{ url?: string; indir_url?
 }
 /** Dosyanın açılabilir adresi: sunucudaysa hemen, ofisteyse önce getirir. */
 export async function dosyaUrl(d: KartDosya): Promise<string> {
+  if (d.yerel) return d.yerel;
   const u = d.url || d.indir_url;
   if (u && !d.uzak) return u;
   const r = await dosyaGetir(d.id);
@@ -95,6 +96,7 @@ export function dosyaYukle(kartId: number, alt: string, dosyalar: { blob: Blob; 
 export const resimMi = (ad: string) => /\.(jpe?g|png|webp|gif|bmp|svg)$/i.test(ad);
 export const videoMu = (ad: string) => /\.(mp4|webm|mov|m4v|3gp)$/i.test(ad);
 export const sesMi = (ad: string) => /\.(mp3|m4a|ogg|opus|wav|aac|webm)$/i.test(ad) && !videoMu(ad);
+export const pdfMi = (ad: string) => /\.pdf$/i.test(ad);
 export const metinMi = (ad: string) => /\.(txt|csv|log|json)$/i.test(ad);
 
 /* ── Sipariş no, müşteriye takip linki, hızlı iş (hy-siparis/v1) ── */

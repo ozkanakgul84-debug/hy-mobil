@@ -4,7 +4,7 @@ import { IonBackButton, IonButton, IonButtons, IonContent, IonFooter, IonHeader,
 import { linkOutline, moonOutline, attachOutline, businessOutline, cameraOutline, cardOutline, closeOutline, documentOutline, folderOpenOutline, imagesOutline, locationOutline, sendOutline, videocamOutline } from 'ionicons/icons';
 import { baglantiMetni, cariMetni, ibanMetni, waBaglantilar, kartGetir, konumMetni, WA_TEKRAR_METIN, waAtacBilgi, waEkNumara, waGetir, waGonder, waSil } from '../api/hy';
 import { dosyaBlob } from '../api/kart';
-import { KartDosyaSecici } from './DosyaOnizle';
+import { EkOnizle, KartDosyaSecici } from './DosyaOnizle';
 import { aktifOturum } from '../api/client';
 import type { Kart, WaMesaj } from '../api/types';
 import { fotoCek } from '../foto';
@@ -60,6 +60,7 @@ export default function WaYazisma() {
   const [yanit, setYanit] = useState<WaMesaj | null>(null);
   const [ekListe, setEkListe] = useState<Ek[]>([]);
   const [karttan, setKarttan] = useState(false);
+  const [ekBak, setEkBak] = useState<number | null>(null);
   const [medyaHata, setMedyaHata] = useState<Record<string, number>>({}); // mesaj id → hata (0 = yeniden deneniyor)
   const galeriGirdi = useRef<HTMLInputElement>(null);
   const basili = useRef<number | null>(null);
@@ -282,12 +283,12 @@ export default function WaYazisma() {
         {!!ekListe.length && (
           <div className="hy-wa-ekler">
             {ekListe.map((e, i) => (
-              <div key={i} className="hy-wa-ekk">
+              <div key={i} className="hy-wa-ekk" role="button" aria-label={'Önizle: ' + e.ad} onClick={() => setEkBak(i)}>
                 {e.onizleme ? <img src={e.onizleme} alt="" /> : <span><IonIcon icon={documentOutline} />{e.ad.split('.').pop()}</span>}
-                <button aria-label="Eki çıkar" onClick={() => setEkListe((l) => l.filter((_, j) => j !== i))}><IonIcon icon={closeOutline} /></button>
+                <button aria-label="Eki çıkar" onClick={(ev) => { ev.stopPropagation(); setEkListe((l) => l.filter((_, j) => j !== i)); }}><IonIcon icon={closeOutline} /></button>
               </div>
             ))}
-            <small>{ekListe.length}/{EN_COK_EK} · her ek ayrı mesaj gider, yazı ilk ekle</small>
+            <small>{ekListe.length}/{EN_COK_EK} · her ek ayrı mesaj gider, yazı ilk ekle · bakmak için eke dokunun</small>
           </div>
         )}
         <IonToolbar>
@@ -313,6 +314,7 @@ export default function WaYazisma() {
           const l = Array.from(e.target.files || []); e.target.value = '';
           if (l.length) ekEkle(l.map((f) => ({ blob: f, ad: f.name })));
         }} />
+        <EkOnizle ekler={ekListe} sira={ekBak} onKapat={() => setEkBak(null)} />
         <KartDosyaSecici acik={karttan} kartId={kartId} onKapat={() => setKarttan(false)} onSec={async (sec) => {
           setKarttan(false);
           try { const y: Ek[] = []; for (const d of sec) y.push({ blob: await dosyaBlob(d), ad: d.ad }); ekEkle(y); }

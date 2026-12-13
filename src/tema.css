@@ -372,3 +372,11 @@ ion-input.hvk-tamam { color: #15803d; }
 .hy-of-sunum { padding: 6px; }
 /* Google ile düzenleme çubuğu */
 .hy-of-duz { display: grid; gap: 8px; }
+/* Gönderilmemiş ek önizlemesi (web 12.12) */
+.hy-wa-ekk { cursor: pointer; }
+.hy-ep-ek { padding: 0; background: var(--ion-color-light, #f1f5f9); }
+.hy-ep-ek button { background: none; border: 0; font: inherit; color: inherit; padding: 4px 6px 4px 10px; }
+.hy-ep-ek button.ad { max-width: 210px; overflow: hidden; text-overflow: ellipsis; }
+.hy-ep-ek button.sil { padding: 4px 10px 4px 4px; opacity: .7; }
+.hy-oz-pdf { padding: 8px; min-height: 100%; }
+.hy-oz-pdf-sayfa { width: 100%; display: block; margin-bottom: 8px; background: #fff; }

@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import {
   IonBackButton, IonButton, IonButtons, IonContent, IonFab, IonFabButton, IonHeader, IonIcon, IonInput, IonItem, IonList,
   IonModal, IonPage, IonRefresher, IonRefresherContent, IonSelect, IonSelectOption, IonSpinner, IonTextarea, IonTitle, IonToolbar, useIonToast,
 } from '@ionic/react';
 import { arrowUndoOutline, attachOutline, closeOutline, createOutline, documentOutline, folderOpenOutline, mailOutline, sendOutline } from 'ionicons/icons';
-import { KartDosyaSecici } from './DosyaOnizle';
+import { EkOnizle, KartDosyaSecici } from './DosyaOnizle';
 import { kartGetir } from '../api/hy';
 import type { Kart } from '../api/types';
 import { boyutYaz, dosyaBlob, epostaGetir, epostaGonder, epostaHesaplari, hesapImzasi, kartEpostalari, type EpHesap, type EpMesaj, type EpMesajTam } from '../api/kart';
@@ -113,6 +113,7 @@ function EpostaYaz({ kartId, taslak, onKapat, onGitti }: { kartId: number; tasla
   const [metin, setMetin] = useState('');
   const [ekler, setEkler] = useState<File[]>([]);
   const [karttan, setKarttan] = useState(false);
+  const [ekBak, setEkBak] = useState<number | null>(null);
   const [karttanYukleniyor, setKarttanYukleniyor] = useState(false);
   const [imza, setImza] = useState(true);
   const [gidiyor, setGidiyor] = useState(false);
@@ -138,8 +139,10 @@ function EpostaYaz({ kartId, taslak, onKapat, onGitti }: { kartId: number; tasla
     finally { setGidiyor(false); }
   }
 
-  return (
-    <IonModal isOpen={!!taslak} onDidDismiss={onKapat}>
+  const ekListe = useMemo(() => ekler.map((f) => ({ blob: f as Blob, ad: f.name })), [ekler]);
+  return (<>
+    <EkOnizle ekler={ekListe} sira={ekBak} onKapat={() => setEkBak(null)} />
+    <IonModal isOpen={!!taslak} onDidDismiss={(e) => { if (e.target === e.currentTarget) onKapat(); }}>
       <IonHeader><IonToolbar>
         <IonButtons slot="start"><IonButton onClick={onKapat}><IonIcon icon={closeOutline} /></IonButton></IonButtons>
         <IonTitle>{taslak?.yanit_id ? 'Yanıtla' : 'Yeni e-posta'}</IonTitle>
@@ -161,7 +164,10 @@ function EpostaYaz({ kartId, taslak, onKapat, onGitti }: { kartId: number; tasla
           <IonButton size="small" fill="outline" disabled={karttanYukleniyor} onClick={() => setKarttan(true)}><IonIcon slot="start" icon={folderOpenOutline} />{karttanYukleniyor ? 'Getiriliyor…' : 'Karttan ekle'}</IonButton>
           <label style={{ fontSize: 13 }}><input type="checkbox" checked={imza} onChange={(e) => setImza(e.target.checked)} /> İmza ekle</label>
           {ekler.map((f, i) => (
-            <span key={i} className="hy-etiket" onClick={() => setEkler(ekler.filter((_, j) => j !== i))}>{f.name} ✕</span>
+            <span key={i} className="hy-etiket hy-ep-ek">
+              <button className="ad" onClick={() => setEkBak(i)} aria-label={'Önizle: ' + f.name}>📎 {f.name}</button>
+              <button className="sil" onClick={() => setEkler(ekler.filter((_, j) => j !== i))} aria-label="Eki çıkar">✕</button>
+            </span>
           ))}
           <KartDosyaSecici acik={karttan} kartId={kartId} onKapat={() => setKarttan(false)} onSec={async (sec) => {
             setKarttan(false); setKarttanYukleniyor(true);
@@ -176,5 +182,5 @@ function EpostaYaz({ kartId, taslak, onKapat, onGitti }: { kartId: number; tasla
         </div>
       </IonContent>
     </IonModal>
-  );
+  </>);
 }
