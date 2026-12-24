@@ -202,3 +202,17 @@ export const odemeRozetMetni = (r: OdemeRozet) => (r.tur === 'on' ? '💰 Ön ö
 export interface FormSayfaDosya { ad: string; link?: string; urun_kodu?: string; baslik?: string; tip?: 'link' | 'gorsel' | string }
 export const formSayfa = (kartId: number) =>
   istek<{ dosyalar?: FormSayfaDosya[] }>(`hy-erp/v1/form/sayfa/${kartId}`).then((r) => (r.dosyalar || []).filter((d) => d.link)).catch(() => [] as FormSayfaDosya[]);
+
+/* ── CRM yenilikleri (web 23.12) ── */
+/** E-posta kart önerileri (mu-plugins/hy-eposta-oneri): e-posta filtresinin 30–59 puan verdiği, kart açılmamış mailler. */
+export interface EpOneri { id: number; kimden?: string; kimden_ad?: string; konu?: string; ozet?: string; tarih?: string; crm_puan?: number; crm_not?: string; crm_durum?: string; kart_id?: number; guvenlik?: string }
+export const epostaOnerileri = () =>
+  istek<{ mesajlar?: EpOneri[] }>('hy-eposta/v1/mesajlar', { sorgu: { hesap: 'tum', filtre: 'oneri' } })
+    .then((r) => (r.mesajlar || []).filter((m) => m.crm_durum === 'oneri' && !m.kart_id && m.guvenlik !== 'kirmizi'));
+/** Öneriden kart açar (dönen kart_id ile karta gidilir) ya da yok sayar. */
+export const epostaOneriKarar = (id: number, islem: 'ac' | 'yoksay') => istek<{ kart_id?: number }>(`hy-eposta/v1/mesaj/${id}/kart`, { govde: { islem } });
+/** Metindeki telefon numaralarını web'deki gibi maskeler (hy-eposta-oneri telGizle). */
+export const telMaske = (s?: string) => String(s || '').replace(/(?:\+?90[\s.-]?)?\(?0?5\d{2}\)?[\s.-]?\d{3}[\s.-]?\d{2}[\s.-]?\d{2}/g, '05•• ••• •• ••');
+
+/** Kartı kalıcı siler (yalnız yönetici; web hy-kart-sil). Arşiv klasörü 30 gün _Çöp'te bekler. */
+export const kartSil = (id: number) => istek<any>(`hy-erp/v1/crm/kartlar/${id}`, { metot: 'DELETE' });

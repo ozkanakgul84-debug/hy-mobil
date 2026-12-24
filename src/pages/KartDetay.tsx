@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { IonBackButton, IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonModal, IonPage, IonTitle, IonToolbar, IonSpinner, IonTextarea, IonRefresher, IonRefresherContent, useIonToast, useIonActionSheet, useIonAlert, useIonRouter } from '@ionic/react';
-import { callOutline, logoWhatsapp, cameraOutline, navigateOutline, sendOutline, createOutline, chevronDownOutline, checkmarkCircle, ellipseOutline, mailOutline, chatbubblesOutline, folderOpenOutline, ellipsisVertical, openOutline, archiveOutline, flashOutline, linkOutline, locationOutline, micOutline, receiptOutline, calculatorOutline, documentTextOutline, cubeOutline, pricetagOutline, chevronForwardOutline, closeOutline, checkmarkDoneOutline, paperPlaneOutline as onayIkon, brushOutline, constructOutline, removeOutline, documentAttachOutline } from 'ionicons/icons';
+import { callOutline, logoWhatsapp, cameraOutline, navigateOutline, sendOutline, createOutline, chevronDownOutline, checkmarkCircle, ellipseOutline, mailOutline, chatbubblesOutline, folderOpenOutline, ellipsisVertical, openOutline, archiveOutline, flashOutline, linkOutline, locationOutline, micOutline, receiptOutline, calculatorOutline, documentTextOutline, cubeOutline, pricetagOutline, chevronForwardOutline, closeOutline, checkmarkDoneOutline, paperPlaneOutline as onayIkon, brushOutline, constructOutline, removeOutline, documentAttachOutline, trashOutline } from 'ionicons/icons';
 import { asagiIndir, kucukKaldir } from '../kucukKart';
-import { adresMetni, fotoYukle, kartGetir, kartGuncelle, logCoz, logEkle, surecIsaretle, yenilikGoruldu, fiyatRozetleri, odemeOlaylari, odemeRozetMetni, type FiyatRozet, type OdemeRozet } from '../api/hy';
+import { adresMetni, fotoYukle, kartGetir, kartGuncelle, kartSil, logCoz, logEkle, surecIsaretle, yenilikGoruldu, fiyatRozetleri, odemeOlaylari, odemeRozetMetni, type FiyatRozet, type OdemeRozet } from '../api/hy';
 import { aktifOturum } from '../api/client';
 import { islemAdimlari, sutun, sutunlar, surecAdimlari, type SurecAdimi } from '../api/sutun';
 import { adresEkle, ARSIV_SEBEPLERI, hizliIs, kartiArsivle, neredenGetir, neredenKaydet, siparisGetir, siparisLinkGonder, type Siparis } from '../api/kart';
@@ -133,6 +133,18 @@ export default function KartDetay() {
       ],
     });
   };
+  /* ── Sil (web mu-plugins/hy-kart-sil, 23.12): yalnız yönetici; kart kalıcı silinir, klasörü 30 gün _Çöp'te bekler. ── */
+  const sil = () => {
+    if (!kart) return;
+    alert({
+      header: '⚠️ Kartı sil',
+      message: `#${kart.id} ${kart.musteri || ''} — bu kart KALICI olarak silinecek, geri alınamaz. Kartın arşiv klasörü de silinir (30 gün _Çöp klasöründe bekler). Silmek yerine arşivlemek daha güvenlidir.`,
+      buttons: [{ text: 'Vazgeç', role: 'cancel' }, { text: 'Sil', role: 'destructive', handler: () => {
+        kartSil(Number(id)).then(() => { toast({ message: 'Kart silindi', duration: 1800 }); router.goBack(); })
+          .catch((e) => toast({ message: 'Silme hatası: ' + e.message, duration: 3000, color: 'danger' }));
+      } }],
+    });
+  };
   const arsivleGonder = async (kod: string, aciklama: string) => {
     try { await kartiArsivle(Number(id), { arsivSebep: kod, arsivAciklama: aciklama }); toast({ message: 'Kart arşivlendi', duration: 1800, color: 'success' }); router.goBack(); }
     catch (e: any) { toast({ message: e.message, duration: 3000, color: 'danger' }); }
@@ -187,6 +199,7 @@ export default function KartDetay() {
       { text: '📦 Teslim ekranı', handler: () => { panelde('metin:Teslim ekranı'); } },
       { text: '🏷️ Etiket bas', handler: () => { panelde('metin:Etiket bas'); } },
       { text: '🗃️ Arşivle', role: 'destructive', handler: () => { arsivle(); } },
+      ...(aktifOturum()?.rol === 'YONETICI' ? [{ text: '🗑️ Sil (Çöp Kutusu)', role: 'destructive' as const, handler: () => { sil(); } }] : []),
       { text: 'Vazgeç', role: 'cancel' },
     ],
   });
@@ -413,7 +426,10 @@ export default function KartDetay() {
                   {modulVar('teklif') && <button onClick={() => { setPencere(''); panel.ac([`cagir:HYTasarim.ac:${JSON.stringify({ mod: 'vektor', kart: kart.id })}`]); }}><IonIcon icon={createOutline} />Vektör çiz</button>}
                   <button onClick={() => { setPencere(''); panelde('cagir:hyEvrak.ac'); }}><IonIcon icon={documentAttachOutline} />Şirket evrakları</button>
                 </div>
-                <button className="hy-alt-genis sakin" onClick={() => { setPencere(''); arsivle(); }}><IonIcon icon={archiveOutline} />Arşivle</button>
+                <div className="hy-satir" style={{ gap: 8 }}>
+                  {aktifOturum()?.rol === 'YONETICI' && <button className="hy-alt-genis sakin hy-kart-sil" onClick={() => { setPencere(''); sil(); }}><IonIcon icon={trashOutline} />Sil</button>}
+                  <button className="hy-alt-genis sakin" style={{ flex: 1 }} onClick={() => { setPencere(''); arsivle(); }}><IonIcon icon={archiveOutline} />Arşivle</button>
+                </div>
               </div>
             </IonModal>
 

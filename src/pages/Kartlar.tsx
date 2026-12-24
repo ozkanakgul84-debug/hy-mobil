@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { IonButton, IonButtons, useIonActionSheet, useIonToast, IonContent, IonFab, IonFabButton, IonHeader, IonPage, IonRefresher, IonRefresherContent, IonSegment, IonSegmentButton, IonLabel, IonTitle, IonToolbar, IonSpinner, IonIcon, useIonViewWillEnter, useIonRouter } from '@ionic/react';
-import { callOutline, albumsOutline, addOutline, listOutline, swapHorizontalOutline, gridOutline, searchOutline, chatbubbleEllipsesOutline, mailOutline } from 'ionicons/icons';
+import { callOutline, albumsOutline, addOutline, listOutline, swapHorizontalOutline, gridOutline, searchOutline, chatbubbleEllipsesOutline, mailOutline, ellipsisHorizontal } from 'ionicons/icons';
 import KartAra from './KartAra';
 import { aktifOturum } from '../api/client';
 import KartFormu from './KartFormu';
 import { fiyatRozetleri, kartGuncelle, kartlariGetir, odemeOlaylari, odemeRozetMetni, yenilikler, type FiyatRozet, type OdemeOlay, type OdemeRozet } from '../api/hy';
 import OdemeUyarilari from './OdemeUyarilari';
+import EpostaOneriler from './EpostaOneriler';
 import { sutun, sutunlar } from '../api/sutun';
 import type { Kart } from '../api/types';
 
@@ -33,6 +34,39 @@ export default function Kartlar() {
   const [menu] = useIonActionSheet();
   const [toast] = useIonToast();
   const gorunum = (p: boolean) => { setPano(p); try { localStorage.setItem('hy_kart_gorunum', p ? 'pano' : 'liste'); } catch { /* yoksay */ } };
+
+  /* Sütun sıralama tercihi (web mu-plugins/hy-kart-tarih): sütun başına, bu cihazda saklanır. */
+  const [sira, setSira] = useState<Record<string, string>>(() => { try { return JSON.parse(localStorage.getItem('hy_kt_sira') || '{}') || {}; } catch { return {}; } });
+  const siraYaz = (sid: string, mod: string) => {
+    const t = { ...sira }; if (mod) t[sid] = mod; else delete t[sid];
+    setSira(t); try { localStorage.setItem('hy_kt_sira', JSON.stringify(t)); } catch { /* yoksay */ }
+  };
+  /** gg.aa.yyyy ya da yyyy-aa-gg [ss:dd] → ms (yoksa 0; web hy-kart-tarih ms()). */
+  const tarihMs = (x?: string | null) => {
+    const s = String(x || '');
+    let m = /(\d{1,2})\.(\d{1,2})\.(\d{4})(?:[ T](\d{1,2}):(\d{2}))?/.exec(s);
+    if (m) return new Date(+m[3], +m[2] - 1, +m[1], +(m[4] || 0), +(m[5] || 0)).getTime();
+    m = /(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?/.exec(s);
+    return m ? new Date(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0)).getTime() : 0;
+  };
+  const acilisYaz = (x?: string | null) => { const t = tarihMs(x); if (!t) return ''; const d = new Date(t); return `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()}`; };
+  /** Sütun kartlarını tercihe göre dizer: açılış = yeni açılan üstte; teslim = en yakın üstte, teslimsiz sonda. */
+  const sutunSirala = (ks: Kart[], sid: string) => {
+    const mod = sira[sid]; if (!mod) return ks;
+    const l = ks.map((k, i) => ({ k, i, v: mod === 'teslim' ? tarihMs(k.teslim_tarihi) : tarihMs(k.olusturma) }));
+    if (mod === 'acilis') l.sort((a, b) => (b.v - a.v) || (b.k.id - a.k.id));
+    else l.sort((a, b) => (!a.v && !b.v ? a.i - b.i : !a.v ? 1 : !b.v ? -1 : (a.v - b.v) || (a.i - b.i)));
+    return l.map((x) => x.k);
+  };
+  const siraMenu = (sid: string, ad: string) => menu({
+    header: ad, subHeader: 'Sütunu sırala (yalnız bu cihazda)',
+    buttons: [
+      { text: (sira[sid] === 'acilis' ? '✓ ' : '') + '📅 Açılış tarihine göre', handler: () => siraYaz(sid, 'acilis') },
+      { text: (sira[sid] === 'teslim' ? '✓ ' : '') + '🚚 Teslim tarihine göre', handler: () => siraYaz(sid, 'teslim') },
+      ...(sira[sid] ? [{ text: '↺ Varsayılan sıra', handler: () => siraYaz(sid, '') }] : []),
+      { text: 'Vazgeç', role: 'cancel' as const },
+    ],
+  });
 
   /** Panoda kartı başka sütuna taşı (web panelindeki sürükle-bırak yerine). */
   const tasi = (k: Kart) => menu({
@@ -108,16 +142,17 @@ export default function Kartlar() {
       <IonContent>
         <IonRefresher slot="fixed" onIonRefresh={async (e) => { await yukle(); e.detail.complete(); }}><IonRefresherContent /></IonRefresher>
         <OdemeUyarilari liste={odeme.bana} onDegisti={yukle} />
+        <EpostaOneriler onKartAcildi={yukle} />
         {!kartlar && !hata && <div className="hy-bos"><IonSpinner /></div>}
         {hata && <div className="hy-bos">{hata}</div>}
         {kartlar && liste.length === 0 && <div className="hy-bos"><IonIcon icon={albumsOutline} /><p>Kart bulunamadı.</p></div>}
         {pano && kartlar && (
           <div className="hy-pano">
             {sutunlar().filter((x) => !x.arsiv).map((sx) => {
-              const ks = liste.filter((k) => k.durum === sx.id);
+              const ks = sutunSirala(liste.filter((k) => k.durum === sx.id), sx.id);
               return (
                 <div key={sx.id} className="hy-pano-sutun">
-                  <div className="bas" style={{ borderTopColor: sx.renk }}><b>{sx.ad}</b>{yeniSayi(sx.id) > 0 && <button className="hy-yeni-rozet" onClick={() => yeniyeGit(sx.id)}>🔔 {yeniSayi(sx.id)} yeni</button>}<span>{ks.length}</span></div>
+                  <div className="bas" style={{ borderTopColor: sx.renk }}><b>{sx.ad}</b>{yeniSayi(sx.id) > 0 && <button className="hy-yeni-rozet" onClick={() => yeniyeGit(sx.id)}>🔔 {yeniSayi(sx.id)} yeni</button>}<span>{ks.length}</span><button className="hy-kt-sira-btn" aria-label={'Sırala: ' + sx.ad} onClick={() => siraMenu(sx.id, sx.ad)}><IonIcon icon={ellipsisHorizontal} /></button></div>
                   {ks.map((k) => (
                     <div key={k.id} id={'kart-' + k.id} className={'hy-pano-kart' + (yeniMi(k.id) ? ' yeni' : '') + (parla === k.id ? ' parla' : '')} onClick={() => router.push(`/kartlar/${k.id}`)}>
                       <div className="hy-satir" style={{ justifyContent: 'space-between' }}>
@@ -125,6 +160,7 @@ export default function Kartlar() {
                         <button aria-label="Taşı" onClick={(e) => { e.stopPropagation(); tasi(k); }}><IonIcon icon={swapHorizontalOutline} /></button>
                       </div>
                       <b>{k.musteri || 'İsimsiz müşteri'}</b>
+                      {acilisYaz(k.olusturma) && <span className="hy-kt-acilis" title="Kartın açılış tarihi">📅 Açıldı {acilisYaz(k.olusturma)}</span>}
                       {fiyatHazir[k.id] && <span className="hy-fiyat-hazir">💰 Fiyat hazır</span>}
                       {odeme.rozet[k.id] && <span className={'hy-odeme-rozet ' + odeme.rozet[k.id].tur}>{odemeRozetMetni(odeme.rozet[k.id])}</span>}
                       <p>{k.tanim}</p>

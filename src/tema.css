@@ -410,3 +410,19 @@ ion-input.hvk-tamam { color: #15803d; }
 .hy-kp-lisans.yok { color: #b45309; }
 .hy-kp-not { font-size: 12px; color: var(--ion-color-medium); margin: 6px 0 0; }
 .hy-kp-not.uyari { color: #b45309; }
+/* E-posta önerileri + kart tarih/sıralama + sil (web 23.12) */
+.hy-eo-serit { padding: 8px 12px 0; }
+.hy-eo-serit button { width: 100%; display: flex; align-items: center; gap: 8px; border: 1px solid #fcd34d; background: #fffbeb; color: #92400e; border-radius: 12px; padding: 10px 12px; font: inherit; font-size: 14px; font-weight: 700; }
+.hy-eo-serit button b { background: #d97706; color: #fff; border-radius: 999px; padding: 1px 8px; }
+.hy-eo-serit button small { font-weight: 500; opacity: .8; margin-left: auto; text-align: right; }
+@media (prefers-color-scheme: dark) { .hy-eo-serit button { background: #3a2c10; border-color: #92400e; color: #fcd34d; } }
+.hy-eo-sat { border-bottom: 1px solid var(--ion-color-step-150, #e4e7ec); padding: 10px 16px; }
+.hy-eo-sat .kim { font-weight: 800; display: flex; justify-content: space-between; gap: 8px; }
+.hy-eo-sat .kim span { font-weight: 500; font-size: 12px; color: var(--ion-color-medium); white-space: nowrap; }
+.hy-eo-sat .konu { font-weight: 600; margin-top: 2px; }
+.hy-eo-sat .oz { font-size: 13px; color: var(--ion-color-medium); margin-top: 2px; }
+.hy-eo-sat .not { font-size: 12px; color: #b45309; margin-top: 2px; }
+.hy-eo-sat .act { display: flex; gap: 8px; margin-top: 6px; }
+.hy-kt-acilis { display: inline-block; font-size: 11px; font-weight: 600; color: var(--ion-color-medium); background: var(--ion-color-step-100, #f2f4f7); border-radius: 999px; padding: 1px 7px; margin: 2px 0; }
+.hy-kt-sira-btn { border: 0; background: none; color: var(--ion-color-medium); padding: 0 2px; font-size: 16px; line-height: 1; }
+.hy-kart-sil { color: #b91c1c; }

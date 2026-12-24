@@ -8,6 +8,10 @@ const kartlar = [
   { id: 152, musteri: 'Lale Pastanesi', telefon: '05321234567', email: 'info@lalepastanesi.com', tanim: 'Kutu harf tabela 320×80 cm, ışıklı, ön yüz pleksi. Cephe ölçüsü keşifte alınacak.', durum: 'olcu', kaynak: 'WHATSAPP', karti_acan: 'ozkan',
     log_metni: `📱 [${tr(-2, '10:12:04')}] @asistan: WhatsApp'tan talep geldi\n💬 [${tr(-2, '10:40:11')}] @ozkan: Keşif için yarın 11:00 uygun\n🔄 [${tr(-1, '09:05:00')}] @ozkan: Süreç: Keşif / Ölçü`,
     onay_tarihi: null, teslim_tarihi: null, adres_panosu: { adresler: [{ adres: 'Atatürk Cad. No:14', ilce: 'Ümraniye', il: 'İstanbul', lat: 41.0256, lng: 29.0973 }] }, olusturma: g(-2), guncelleme: g(0) },
+  { id: 154, musteri: 'Yıldız Optik', telefon: '05337770011', email: '', tanim: 'Cephe giydirme + ışıklı kutu harf.', durum: 'olcu', kaynak: 'TELEFON', karti_acan: 'ozkan',
+    onay_tarihi: null, teslim_tarihi: g(5), adres_panosu: {}, olusturma: g(0), guncelleme: g(0) },
+  { id: 147, musteri: 'Mavi Eczane', telefon: '05322223344', email: '', tanim: 'E tabelası yenileme.', durum: 'olcu', kaynak: 'WEB', karti_acan: 'ozkan',
+    onay_tarihi: null, teslim_tarihi: g(1), adres_panosu: {}, olusturma: g(-8), guncelleme: g(-1) },
   { id: 149, musteri: 'Kızıldağ Market', telefon: '05339876543', email: '', tanim: 'Branda baskı 6×1,5 m + montaj, 440 gr dış mekan.', durum: 'uretim', kaynak: 'TELEFON', karti_acan: 'ozkan',
     log_metni: `💬 [${tr(-5, '15:20:00')}] @ozkan: Tasarım onaylandı\n🔄 [${tr(-3, '08:30:00')}] @usta: Süreç: Üretimde`, onay_tarihi: g(-4), teslim_tarihi: g(2), adres_panosu: { adresler: [{ adres: 'Alemdağ Cad. 210', ilce: 'Çekmeköy', il: 'İstanbul' }] }, olusturma: g(-6), guncelleme: g(-1) },
   { id: 146, musteri: 'Erkan Bakan', telefon: '05441112233', email: 'erkan@example.com', tanim: 'Oyma kompozit tabela + P10 kayan yazı.', durum: 'tasarim', kaynak: 'WEB', karti_acan: 'ozkan',
@@ -33,6 +37,12 @@ const bekle = <T,>(v: T) => new Promise<T>((r) => setTimeout(() => r(JSON.parse(
 export async function demoIstek(yol: string, s: { metot?: string; govde?: any; sorgu?: Record<string, string | number> }): Promise<any> {
   let m: RegExpMatchArray | null;
   if (yol === 'hy-erp/v1/crm/kartlar') return bekle({ durum: 'basarili', kartlar });
+  if (yol === 'hy-eposta/v1/mesajlar' && s.sorgu?.filtre === 'oneri') return bekle({ mesajlar: [
+    { id: 9001, kimden: 'info@ornekfirma.com', kimden_ad: 'Örnek Firma', konu: 'Tabela fiyatı rica ederim 0532 111 22 33', ozet: 'Dükkanımız için 3 metre ışıklı tabela fiyatı alabilir miyiz?', tarih: tr(0, '09:40'), crm_puan: 46, crm_not: 'Fiyat sorusu; kart önerildi.', crm_durum: 'oneri' },
+    { id: 9002, kimden: 'ayse@kafedunyasi.com', kimden_ad: 'Ayşe Yılmaz', konu: 'Menü panosu', ozet: 'Kafemize ahşap menü panosu yaptırmak istiyoruz.', tarih: tr(0, '08:15'), crm_puan: 38, crm_durum: 'oneri' },
+  ] });
+  if ((m = yol.match(/hy-eposta\/v1\/mesaj\/(\d+)\/kart$/))) return bekle(s.govde?.islem === 'ac' ? { kart_id: 152 } : { durum: 'basarili' });
+  if ((m = yol.match(/hy-erp\/v1\/crm\/kartlar\/(\d+)$/)) && s.metot === 'DELETE') return bekle({ durum: 'basarili' });
   if (yol === 'hy-erp/v1/kurulum-paketleri') return bekle({ yonetici: true, paketler: [
     { id: 'hy-yerel-arsiv', bolum: 'kurulum', grup: 'Arşivleme', ad: 'HY Yerel Arşiv', surum: '1.9.0', hedef: 'bilgisayar', hedef_ek: ['nas'], durum: 'canli', aciklama: 'Kart klasörlerini ofisteki bilgisayarda ya da NAS\'ta tutar, siteyle eşitler.', kurulum: ['İndirin ve çalıştırın.', 'Bu bilgisayara ya da NAS\'a kur seçin.'], lisans: ['dosyalamaEklentisi'], lisans_ad: 'Dosyalama', lisans_tur: 'eklenti', lisansli: true, kaynak: { tur: 'uc', uc: 'eklentiler/dosyalama/indir', yonetici: true, ad_sor: true, dosya_adi: 'hy-yerel-arsiv-kurulum.exe' }, indirilebilir: true, boyut: 26214400 },
     { id: 'hy-saha', bolum: 'kurulum', grup: 'Saha Takip', ad: 'HY Saha', surum: '1.1.0', hedef: 'telefon', durum: 'canli', aciklama: 'Montaj ekibinin konumu ve saha görevleri.', kurulum: ['Telefondan indirin.', 'Konum iznini "her zaman" verin.'], lisans: [], lisansli: true, kaynak: { tur: 'url', url: 'https://hesaplayonet.com/uygulama/hy-saha.apk' }, indirilebilir: true, boyut: 4200000 },
