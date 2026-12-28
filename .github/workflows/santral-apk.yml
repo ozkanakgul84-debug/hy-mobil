@@ -1,4 +1,4 @@
-name: Santral APK
+name: Santral paketleri
 on:
   push:
     branches: [santral-app]
@@ -32,10 +32,60 @@ jobs:
         with:
           name: hy-santral-imzasiz-apk
           path: santral/hy-santral-imzasiz.apk
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: santral
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            santral/package-lock.json
+            santral/windows/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - run: cp -r dist windows/app
+        shell: bash
+      - run: npm ci
+        working-directory: santral/windows
+      - run: npm run dist
+        working-directory: santral/windows
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hy-santral-windows
+          path: santral/windows/dist/HY-Santral-Kurulum.exe
+  ios:
+    # İmzasız simülatör derlemesi: yalnız projenin derlendiğini doğrular. Telefona kurulacak paket için Apple üyeliği gerekir.
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: santral
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: santral/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - run: npx cap sync ios
+      - run: xcodebuild -project ios/App/App.xcodeproj -scheme App -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
+  dagitim:
+    needs: [derle, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: /tmp/a
       - name: dagitim-santral dalını güncelle
         run: |
-          mkdir /tmp/d && cp hy-santral-imzasiz.apk /tmp/d/ && cd /tmp/d
+          mkdir /tmp/d && cp /tmp/a/*/hy-santral-imzasiz.apk /tmp/a/*/HY-Santral-Kurulum.exe /tmp/d/ && cd /tmp/d
           echo "${GITHUB_SHA::7} $(date -u +%FT%TZ)" > SURUM.txt
           git init -q -b dagitim-santral && git add -A
-          git -c user.name=github-actions -c user.email=actions@github.com commit -qm "APK ${GITHUB_SHA::7}"
+          git -c user.name=github-actions -c user.email=actions@github.com commit -qm "Paketler ${GITHUB_SHA::7}"
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" dagitim-santral

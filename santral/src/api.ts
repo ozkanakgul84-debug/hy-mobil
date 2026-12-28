@@ -1,4 +1,11 @@
 import { Preferences } from '@capacitor/preferences';
+import { masaustu } from './yerel';
+
+async function getir(url: string, o: { method: string; headers: Record<string, string>; body?: string }) {
+  if (!masaustu) return fetch(url, o);
+  const r = await masaustu.istek({ url, ...o });
+  return new Response([204, 304].includes(r.durum) ? null : r.metin, { status: r.durum });
+}
 
 // Uygulama birçok firmaya satılacak: koda firma bilgisi gömülmez. Santral adresi ve dahili /ben'den,
 // firma adı girişten gelir. HY adresi varsayılandır, girişte değiştirilebilir.
@@ -36,7 +43,7 @@ export async function istek<T = any>(yol: string, govde?: unknown, tekrar = 0): 
   if (oturum) basliklar['X-HY-Token'] = oturum.token;
   let yanit: Response;
   try {
-    yanit = await fetch(`${sunucu()}/wp-json/${yol}`, { method: govde === undefined ? 'GET' : 'POST', headers: basliklar, body: govde === undefined ? undefined : JSON.stringify(govde) });
+    yanit = await getir(`${sunucu()}/wp-json/${yol}`, { method: govde === undefined ? 'GET' : 'POST', headers: basliklar, body: govde === undefined ? undefined : JSON.stringify(govde) });
   } catch {
     throw new ApiHatasi('Sunucuya ulaşılamadı. İnternet bağlantınızı kontrol edin.');
   }

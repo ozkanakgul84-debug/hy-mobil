@@ -1,7 +1,8 @@
 import './stil.css';
 import { aktifOturum, girisYap, oturumDusunce, oturumKaydet, oturumYukle, santral, sunucu, VARSAYILAN_SUNUCU } from './api';
 import { Telefon } from './telefon';
-import { Yerel, yerel, yerelMi } from './yerel';
+import { masaustu, Yerel, yerel, yerelMi } from './yerel';
+import { zilCal, zilSus } from './zil';
 
 const kok = document.getElementById('kok')!;
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
@@ -26,9 +27,12 @@ const tel = new Telefon((olay) => {
   if (olay === 'gelen') {
     S.kart = null; S.panel = ''; S.not = ''; S.bilgi = '';
     yerel((y) => y.gelenArama({ ad: tel.ad, numara: tel.numara }));
+    if (!yerelMi) { zilCal(); masaustu?.gelenArama(tel.ad || tel.numara); }
     kartGetir();
   }
+  if (tel.faz !== 'caliyor') zilSus();
   if (olay === 'bitti') {
+    masaustu?.aramaBitti();
     yerel((y) => y.aramaBitti({ gorusme: true }));
     S.bilgi = tel.hata; S.kart = null; S.panel = '';
     yerel((y) => y.hoparlor({ acik: false })); hoparlorAcik = false;
@@ -106,7 +110,7 @@ function aramaEkrani() {
   return `<section class="arama">${bas}<p class="bilgi" role="status">${esc(S.bilgi || tel.hata)}</p>${ek}<div class="bos"></div>${kartIsi}
     <div class="izgara">
       <button type="button" data-y="sessiz" aria-pressed="${tel.sessiz}">Sesi kapat</button>
-      <button type="button" data-y="hoparlor" aria-pressed="${hoparlorAcik}">Hoparlör</button>
+      ${yerelMi ? `<button type="button" data-y="hoparlor" aria-pressed="${hoparlorAcik}">Hoparlör</button>` : ''}
       <button type="button" data-y="beklet" aria-pressed="${tel.beklemede}">Beklet</button>
       <button type="button" data-y="panel" data-v="aktar" aria-pressed="${S.panel === 'aktar'}">Aktar</button>
       <button type="button" data-y="panel" data-v="tus" aria-pressed="${S.panel === 'tus'}">Tuşlar</button>

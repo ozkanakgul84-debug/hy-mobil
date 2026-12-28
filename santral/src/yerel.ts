@@ -13,7 +13,14 @@ interface SantralYerel {
   addListener(olay: 'eylem', fn: (e: { eylem: 'ac' | 'reddet' }) => void): Promise<unknown>;
 }
 
-export const yerelMi = Capacitor.isNativePlatform();
+export const yerelMi = Capacitor.getPlatform() === 'android';
+
+/** Windows uygulaması (windows/preload.js). */
+export const masaustu = (window as any).hyMasaustu as undefined | {
+  istek(o: { url: string; method: string; headers: Record<string, string>; body?: string }): Promise<{ durum: number; metin: string }>;
+  gelenArama(ad: string): void;
+  aramaBitti(): void;
+};
 export const Yerel = registerPlugin<SantralYerel>('Santral');
 /** Tarayıcıda denerken yerel çağrılar sessizce atlanır. */
 export const yerel = (fn: (y: SantralYerel) => Promise<unknown>) => (yerelMi ? fn(Yerel).catch((e) => console.warn(e)) : Promise.resolve());

@@ -1,0 +1,17 @@
+{
+  "name": "hy-santral-windows",
+  "productName": "HY Santral",
+  "version": "0.1.1",
+  "description": "HY Santral masaüstü telefonu",
+  "author": "Hesapla Yönet",
+  "private": true,
+  "main": "main.js",
+  "scripts": { "dist": "electron-builder --win --publish never" },
+  "devDependencies": { "electron": "^40.0.0", "electron-builder": "^26.0.0" },
+  "build": {
+    "appId": "com.hesaplayonet.santral",
+    "files": ["main.js", "preload.js", "app/**", "build/icon.ico"],
+    "win": { "target": "nsis", "icon": "build/icon.ico" },
+    "nsis": { "oneClick": true, "perMachine": false, "artifactName": "HY-Santral-Kurulum.exe" }
+  }
+}
