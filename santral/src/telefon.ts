@@ -3,12 +3,15 @@ import JsSIP from 'jssip';
 export interface SipBilgi { wss: string; alan: string; kullanici: string; sifre: string }
 export type Faz = 'bos' | 'caliyor' | 'araniyor' | 'aciliyor' | 'gorusme';
 
+const coz = (s: string) => { try { return decodeURIComponent(s); } catch { return s; } };
+
 /** Tarayıcı ekranındaki (ekran.js) JsSIP kurgusunun aynısı. */
 export class Telefon {
   durum: 'kapali' | 'baglaniyor' | 'bagli' | 'koptu' = 'kapali';
   faz: Faz = 'bos';
   numara = '';
   ad = '';
+  konu = ''; // karşılama menüsünde seçilen konu (X-HY-Konu)
   sessiz = false;
   beklemede = false;
   basladi = 0;
@@ -35,6 +38,7 @@ export class Telefon {
       const kim = s.remote_identity;
       this.numara = kim.uri.user || '';
       this.ad = kim.display_name || '';
+      this.konu = coz(e.request?.getHeader('X-HY-Konu') || '');
       this.bagla(s);
       this.faz = 'caliyor';
       this.degisti('gelen');
@@ -70,7 +74,7 @@ export class Telefon {
   ara(numara: string) {
     const n = numara.replace(/[^\d*#+]/g, '');
     if (!n || this.durum !== 'bagli' || this.oturum) return;
-    this.numara = n; this.ad = '';
+    this.numara = n; this.ad = ''; this.konu = '';
     try {
       this.bagla(this.ua.call(`sip:${n}@${this.alan}`, this.secenek));
       this.faz = 'araniyor';

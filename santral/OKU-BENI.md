@@ -12,4 +12,4 @@ HY adresi girişte değiştirilebilir. Firma verisinin ayrılması sunucu taraf�
 
 ## Bilinen sınırlar
 - Uygulama son uygulamalardan kaydırılıp kapatılırsa çalmaz. Bunun için FCM bildirimi ve santral tarafında destek gerekir.
-- Santral cep dahilisi açınca `/ben` içinde `telefon_cep` göndermeli; o zamana kadar tarayıcı dahilisi (`<no>w`) kullanılır.
+- `/ben` içinde `telefon_cep` null ise (santral 1.4.0 kurulana kadar) tarayıcı dahilisi (`<no>w`) kullanılır.

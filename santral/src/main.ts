@@ -58,7 +58,7 @@ async function baglan() {
 async function yokla() {
   if (!aktifOturum() || !S.ben?.acik) return;
   try {
-    const r = await santral('/ekran', { bagli: tel.durum === 'bagli' ? 1 : 0, mesgul: tel.faz === 'gorusme' || tel.faz === 'araniyor' ? 1 : 0 });
+    const r = await santral('/ekran', { cihaz: 'cep', bagli: tel.durum === 'bagli' ? 1 : 0, mesgul: tel.faz === 'gorusme' || tel.faz === 'araniyor' ? 1 : 0 });
     S.ekip = r.ekip || [];
   } catch { /* sonraki turda */ }
 }
@@ -96,7 +96,7 @@ function aramaEkrani() {
   const baslik = tel.faz === 'caliyor' ? 'HY Santral, gelen arama' : tel.faz === 'araniyor' ? 'Aranıyor…' : tel.faz === 'aciliyor' ? 'Bağlanıyor…' : `Görüşme sürüyor · <span id="sure">${sure()}</span>`;
   const k = S.kart;
   const bas = `<div class="ust">${baslik}</div><h1>${esc(k?.musteri || tel.ad || tel.numara || 'Gizli numara')}</h1><div class="no">${esc(tel.numara)}</div>
-    ${k ? `<div class="kart"><div><span>Kart</span><b>#${k.id} ${esc(k.asama)}</b></div>${k.is ? `<div><span>İş</span><b>${esc(k.is)}</b></div>` : ''}${k.son_gorusme ? `<div><span>Son görüşme</span><b>${esc(k.son_kim)} · ${esc(String(k.son_gorusme).slice(0, 16))}</b></div>` : ''}</div>` : ''}`;
+    ${k || tel.konu ? `<div class="kart">${tel.konu ? `<div><span>Konu</span><b>${esc(tel.konu)}</b></div>` : ''}${k ? `<div><span>Kart</span><b>#${k.id} ${esc(k.asama)}</b></div>${k.is ? `<div><span>İş</span><b>${esc(k.is)}</b></div>` : ''}${k.son_gorusme ? `<div><span>Son görüşme</span><b>${esc(k.son_kim)} · ${esc(String(k.son_gorusme).slice(0, 16))}</b></div>` : ''}` : ''}</div>` : ''}`;
   if (tel.faz === 'caliyor') return `<section class="arama">${bas}<div class="bos"></div><div class="iki"><button type="button" class="kirmizi" data-y="bitir">Reddet</button><button type="button" class="yesil" data-y="ac">Aç</button></div></section>`;
   const ek = S.panel === 'tus' ? tuslar('dtmf') : S.panel === 'aktar'
     ? `<div class="ekip">${S.ekip.filter((e) => !e.ben).map((e) => `<button type="button" data-y="aktar" data-v="${esc(e.dahili)}">${esc(e.dahili)} · ${esc(e.ad)} <small>${esc(e.durum_adi)}</small></button>`).join('') || '<p>Aktarılacak başka dahili yok.</p>'}</div>` : '';
