@@ -1,0 +1,14 @@
+{
+  "name": "hy-santral",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": { "dev": "vite", "build": "tsc --noEmit && vite build" },
+  "dependencies": {
+    "@capacitor/android": "^8.6.0",
+    "@capacitor/core": "^8.6.0",
+    "@capacitor/preferences": "^8.0.1",
+    "jssip": "^3.10.1"
+  },
+  "devDependencies": { "@capacitor/cli": "^8.6.0", "typescript": "^5.9.3", "vite": "^8.3.6" }
+}

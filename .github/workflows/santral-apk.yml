@@ -1,0 +1,41 @@
+name: Santral APK
+on:
+  push:
+    branches: [santral-app]
+    paths: ['santral/**', '.github/workflows/santral-apk.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  derle:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: santral
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: santral/package-lock.json
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - run: npm run build
+      - run: npx cap sync android
+      - run: cd android && chmod +x gradlew && ./gradlew assembleRelease --no-daemon
+      - run: cp android/app/build/outputs/apk/release/app-release-unsigned.apk hy-santral-imzasiz.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hy-santral-imzasiz-apk
+          path: santral/hy-santral-imzasiz.apk
+      - name: dagitim-santral dalını güncelle
+        run: |
+          mkdir /tmp/d && cp hy-santral-imzasiz.apk /tmp/d/ && cd /tmp/d
+          echo "${GITHUB_SHA::7} $(date -u +%FT%TZ)" > SURUM.txt
+          git init -q -b dagitim-santral && git add -A
+          git -c user.name=github-actions -c user.email=actions@github.com commit -qm "APK ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" dagitim-santral
