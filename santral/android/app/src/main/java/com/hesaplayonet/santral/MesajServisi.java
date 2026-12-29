@@ -16,7 +16,7 @@ import org.json.JSONObject;
  * Bildirim çalar; kullanıcı açınca (kilit ekranında kendiliğinden) uygulama santrale bağlanır ve arama gelir.
  */
 public class MesajServisi extends FirebaseMessagingService {
-    private static final long OMUR_MS = 30000;
+    private static final long OMUR_MS = 5 * 60000; // telefon saati ileri olabilir; bildirimin ömrü zaten 25 sn
 
     @Override
     public void onMessageReceived(RemoteMessage mesaj) {
