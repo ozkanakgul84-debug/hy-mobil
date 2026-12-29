@@ -1,0 +1,6 @@
+{
+  "appId": "com.hesaplayonet.santral",
+  "appName": "HY Santral",
+  "webDir": "dist",
+  "plugins": { "CapacitorHttp": { "enabled": true } }
+}
