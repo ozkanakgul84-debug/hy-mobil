@@ -10,7 +10,8 @@ interface SantralYerel {
   gelenArama(o: { ad: string; numara: string }): Promise<void>;
   aramaBitti(o: { gorusme: boolean }): Promise<void>;
   hoparlor(o: { acik: boolean }): Promise<void>;
-  addListener(olay: 'eylem', fn: (e: { eylem: 'ac' | 'reddet' }) => void): Promise<unknown>;
+  bildirimAnahtari(): Promise<{ anahtar: string }>;
+  addListener(olay: 'eylem', fn: (e: { eylem: 'ac' | 'reddet' | 'goster' }) => void): Promise<unknown>;
 }
 
 export const yerelMi = Capacitor.getPlatform() === 'android';

@@ -17,7 +17,7 @@ import androidx.core.content.ContextCompat;
 
 /**
  * Uygulama arka plandayken / ekran kilitliyken santral bağlantısını ayakta tutar.
- * Uygulama son uygulamalardan kaydırılıp kapatılırsa bağlantı kopar (bunun çözümü anlık bildirim, FCM).
+ * Uygulama son uygulamalardan kaydırılıp kapatılırsa bağlantı kopar; o durumda arama anlık bildirimle gelir (MesajServisi).
  */
 public class BaglantiServisi extends Service {
     static final int BILDIRIM = 1;

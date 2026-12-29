@@ -8,6 +8,8 @@ import android.media.AudioDeviceInfo;
 import android.media.AudioManager;
 import android.net.Uri;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.PowerManager;
 import android.provider.Settings;
 import android.view.WindowManager;
@@ -20,12 +22,38 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import com.getcapacitor.annotation.Permission;
 import com.getcapacitor.annotation.PermissionCallback;
+import com.google.firebase.FirebaseApp;
+import com.google.firebase.messaging.FirebaseMessaging;
 
 @CapacitorPlugin(name = "Santral", permissions = {
         @Permission(alias = "mikrofon", strings = {Manifest.permission.RECORD_AUDIO}),
         @Permission(alias = "bildirim", strings = {Manifest.permission.POST_NOTIFICATIONS})
 })
 public class SantralPlugin extends Plugin {
+    private boolean aramaVar;
+
+    /** Uygulama anlık bildirimden soğuk açıldıysa eylem ilk intent'te gelir. */
+    @Override
+    public void load() {
+        eylemIsle(getActivity().getIntent());
+    }
+
+    @PluginMethod
+    public void bildirimAnahtari(PluginCall call) {
+        if (FirebaseApp.getApps(getContext()).isEmpty()) {
+            call.reject("Bildirim kurulu değil");
+            return;
+        }
+        FirebaseMessaging.getInstance().getToken().addOnCompleteListener((is) -> {
+            if (!is.isSuccessful()) {
+                call.reject("Bildirim anahtarı alınamadı");
+                return;
+            }
+            JSObject r = new JSObject();
+            r.put("anahtar", is.getResult());
+            call.resolve(r);
+        });
+    }
 
     @PluginMethod
     public void izinIste(PluginCall call) {
@@ -80,6 +108,7 @@ public class SantralPlugin extends Plugin {
 
     @PluginMethod
     public void gelenArama(PluginCall call) {
+        aramaVar = true;
         kilitUstunde(true);
         Bildirimler.gelen(getContext(), call.getString("ad"), call.getString("numara"));
         call.resolve();
@@ -89,7 +118,10 @@ public class SantralPlugin extends Plugin {
     @PluginMethod
     public void aramaBitti(PluginCall call) {
         Bildirimler.kapat(getContext());
-        if (Boolean.TRUE.equals(call.getBoolean("gorusme", false))) kilitUstunde(false);
+        if (Boolean.TRUE.equals(call.getBoolean("gorusme", false))) {
+            aramaVar = false;
+            kilitUstunde(false);
+        }
         call.resolve();
     }
 
@@ -123,9 +155,20 @@ public class SantralPlugin extends Plugin {
     @Override
     protected void handleOnNewIntent(Intent intent) {
         super.handleOnNewIntent(intent);
+        eylemIsle(intent);
+    }
+
+    private void eylemIsle(Intent intent) {
+        if (intent == null || (intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return;
         String eylem = intent.getStringExtra("eylem");
         if (eylem == null) return;
         intent.removeExtra("eylem");
+        if (intent.getBooleanExtra("itme", false)) {
+            kilitUstunde(true);
+            // Arama hiç gelmezse (arayan vazgeçtiyse) uygulama kilit ekranının üstünde kalmasın.
+            new Handler(Looper.getMainLooper()).postDelayed(() -> { if (!aramaVar) kilitUstunde(false); }, 40000);
+        }
+        if (!"goster".equals(eylem)) Bildirimler.kapat(getContext());
         JSObject r = new JSObject();
         r.put("eylem", eylem);
         notifyListeners("eylem", r, true);

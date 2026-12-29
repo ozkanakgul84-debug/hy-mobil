@@ -29,6 +29,9 @@ const tel = new Telefon((olay) => {
     yerel((y) => y.gelenArama({ ad: tel.ad, numara: tel.numara }));
     if (!yerelMi) { zilCal(); masaustu?.gelenArama(tel.ad || tel.numara); }
     kartGetir();
+    // Bildirimde Aç / Reddet'e basıldıysa arama şimdi geldi.
+    if (bekleyen && Date.now() - bekleyen.zaman < 30000) setTimeout(yerelEylem, 0, bekleyen.eylem);
+    bekleyen = null;
   }
   if (tel.faz !== 'caliyor') zilSus();
   if (olay === 'bitti') {
@@ -55,9 +58,20 @@ async function baglan() {
     else {
       tel.baslat(sip);
       yerel((y) => y.bekle({ metin: `Dahili ${b.dahili} · gelen aramalar bekleniyor` }));
+      if (b.telefon_cep) cihazKaydet();
     }
   } catch (e: any) { S.bilgi = e.message; setTimeout(() => { if (aktifOturum() && !S.ben) baglan(); }, 15000); }
   ciz();
+}
+
+/** Uygulama kapalıyken çalması için bildirim anahtarını santrale yazar (her açılışta). */
+let bildirimAnahtari = '';
+async function cihazKaydet() {
+  if (!yerelMi) return;
+  try {
+    bildirimAnahtari = (await Yerel.bildirimAnahtari()).anahtar;
+    await santral('/cihaz', { anahtar: bildirimAnahtari, platform: 'android' });
+  } catch (e) { console.warn(e); }
 }
 
 async function yokla() {
@@ -204,14 +218,17 @@ kok.addEventListener('click', async (e) => {
   else if (y === 'donuldu') santral(`/cagrilar/${v}/geri-donuldu`, {}).then(cagrilariGetir).catch(hata);
   else if (y === 'cagriKart') santral(`/cagrilar/${v}/kart-ac`, {}).then(cagrilariGetir).catch(hata);
   else if (y === 'ayarAc') await yerel((n) => n.ayarAc({ hangi: v as any }));
-  else if (y === 'cikis') { tel.kapat(); yerel((n) => n.birak()); S.ben = null; S.cagrilar = null; S.ekip = []; S.kart = null; S.no = ''; await oturumKaydet(null); }
+  else if (y === 'cikis') { if (bildirimAnahtari) await santral('/cihaz-sil', { anahtar: bildirimAnahtari }).catch(() => {}); bildirimAnahtari = ''; tel.kapat(); yerel((n) => n.birak()); S.ben = null; S.cagrilar = null; S.ekip = []; S.kart = null; S.no = ''; await oturumKaydet(null); }
   ciz();
 });
 
 async function izinOku() { if (yerelMi) S.izin = await Yerel.izinDurumu().catch(() => null); }
 async function izinler() { if (yerelMi) S.izin = await Yerel.izinIste().catch(() => null); }
 
+let bekleyen: { eylem: string; zaman: number } | null = null;
 function yerelEylem(eylem: string) {
+  if (eylem === 'goster') return;
+  if (tel.faz === 'bos') { bekleyen = { eylem, zaman: Date.now() }; return; }
   if (eylem === 'ac') { yerel((n) => n.aramaBitti({ gorusme: false })); tel.cevapla(); }
   if (eylem === 'reddet') tel.bitir();
 }
