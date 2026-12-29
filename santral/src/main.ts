@@ -47,8 +47,9 @@ async function baglan() {
   try {
     const b = await santral('/ben');
     S.ben = b;
-    // "telefon_cep" santralde cep dahilisi açılınca gelecek; o zamana kadar tarayıcı dahilisi kullanılır.
-    const sip = b.telefon_cep || b.telefon;
+    // Telefon kendi cep dahilisini (telefon_cep) kullanır; Windows uygulaması bilgisayar dahilisinde kalır,
+    // yoksa aynı kişinin telefonu ile bilgisayarı aynı hesaba bağlanıp birbirini düşürür.
+    const sip = masaustu ? b.telefon : b.telefon_cep || b.telefon;
     if (!b.acik) S.bilgi = 'Santral bu kullanıcıya henüz açık değil.';
     else if (!sip) S.bilgi = b.dahili ? 'Santral bağlantı bilgisi henüz hazır değil.' : 'Size dahili tanımlanmamış.';
     else {
@@ -62,7 +63,7 @@ async function baglan() {
 async function yokla() {
   if (!aktifOturum() || !S.ben?.acik) return;
   try {
-    const r = await santral('/ekran', { cihaz: 'cep', bagli: tel.durum === 'bagli' ? 1 : 0, mesgul: tel.faz === 'gorusme' || tel.faz === 'araniyor' ? 1 : 0 });
+    const r = await santral('/ekran', { ...(masaustu ? {} : { cihaz: 'cep' }), bagli: tel.durum === 'bagli' ? 1 : 0, mesgul: tel.faz === 'gorusme' || tel.faz === 'araniyor' ? 1 : 0 });
     S.ekip = r.ekip || [];
   } catch { /* sonraki turda */ }
 }
