@@ -66,8 +66,10 @@ async function baglan() {
 
 /** Uygulama kapalıyken çalması için bildirim anahtarını santrale yazar (her açılışta). */
 let bildirimAnahtari = '';
+let sonKayit = 0;
 async function cihazKaydet() {
   if (!yerelMi) return;
+  sonKayit = Date.now();
   try {
     bildirimAnahtari = (await Yerel.bildirimAnahtari()).anahtar;
     await santral('/cihaz', { anahtar: bildirimAnahtari, platform: 'android' });
@@ -76,6 +78,8 @@ async function cihazKaydet() {
 
 async function yokla() {
   if (!aktifOturum() || !S.ben?.acik) return;
+  // Günlerce açık kalan telefon santralin listesinden düşmesin (anahtar değiştiyse de yazılır).
+  if (S.ben.telefon_cep && Date.now() - sonKayit > 6 * 3600_000) cihazKaydet();
   try {
     const r = await santral('/ekran', { ...(masaustu ? {} : { cihaz: 'cep' }), bagli: tel.durum === 'bagli' ? 1 : 0, mesgul: tel.faz === 'gorusme' || tel.faz === 'araniyor' ? 1 : 0 });
     S.ekip = r.ekip || [];
